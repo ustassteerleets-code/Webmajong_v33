@@ -443,6 +443,10 @@ class MahjongWebApp {
     this._bindEvents();
     this._fitViewport();
     window.addEventListener("resize", () => this._fitViewport());
+    window.addEventListener("orientationchange", () => setTimeout(() => this._fitViewport(), 250));
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", () => this._fitViewport());
+    }
 
     this.assets.preloadAll(this.dpr, () => {
       this._updateMenuBg();
@@ -462,8 +466,7 @@ class MahjongWebApp {
     const scaleX = vw / 992;
     const scaleY = vh / 838;
     const scale = Math.min(scaleX, scaleY, 1.0);
-    wrap.style.transform = `scale(${scale.toFixed(4)})`;
-    window.scrollTo(0, 0);
+    wrap.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(4)})`;
   }
 
   _bindEvents() {
