@@ -444,9 +444,6 @@ class MahjongWebApp {
     this._fitViewport();
     window.addEventListener("resize", () => this._fitViewport());
     window.addEventListener("orientationchange", () => setTimeout(() => this._fitViewport(), 250));
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener("resize", () => this._fitViewport());
-    }
 
     this.assets.preloadAll(this.dpr, () => {
       this._updateMenuBg();
@@ -461,13 +458,16 @@ class MahjongWebApp {
 
   _fitViewport() {
     const wrap = document.getElementById("app-wrapper");
-    const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
-    const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    const vw = document.documentElement.clientWidth || window.innerWidth;
+    const vh = document.documentElement.clientHeight || window.innerHeight;
     const scaleX = vw / 992;
     const scaleY = vh / 838;
     const scale = Math.min(scaleX, scaleY, 1.0);
+    wrap.style.left = "50%";
+    wrap.style.top = "50%";
     wrap.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(4)})`;
   }
+
 
   _bindEvents() {
     document.getElementById("btn-start").onclick = () => {
@@ -570,10 +570,11 @@ class MahjongWebApp {
 
   _updateMenuBg() {
     const menu = document.getElementById("menu-screen");
-    const bgFile = this.unlimitedTime ? "Back_notimer.png" : "Back.png";
-    const img = this.assets.get(bgFile) || this.assets.get("Back.png");
+    const bgFile = this.unlimitedTime ? "Back_notimer.png" : "back.png";
+    const img = this.assets.get(bgFile) || this.assets.get("back.png");
     menu.style.backgroundImage = img ? `url("${CONFIG.IMAGES_DIR}${img.src.split("/").pop()}")` : "none";
   }
+
 
   _updateTimerTextures() {
     const wrap = document.getElementById("timer-bar-wrap");

@@ -302,3 +302,25 @@ html, body {
   justify-content: center;
   align-items: center;
 }
+/* Адаптация под смартфоны и планшеты */
+@media (max-width: 900px) {
+  #menu-screen {
+    background-size: cover !important;
+  }
+  .menu-header {
+    margin-top: 95px !important;
+  }
+  .menu-box {
+    width: 90% !important;
+    max-width: 440px !important;
+    padding: 22px 18px !important;
+  }
+  .menu-btn {
+    width: 100% !important;
+  }
+  .modal-card {
+    width: 95% !important;
+    max-width: 95% !important;
+    padding: 16px !important;
+  }
+}

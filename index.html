@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Маджонг Коннект</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Маджонг Коннект — Сборка Юстас</title>
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <div id="app-wrapper">
@@ -19,7 +19,7 @@
         <button id="btn-start" class="menu-btn btn-green">▶ Начать игру</button>
         <button id="btn-bonus-games" class="menu-btn btn-blue">🎲 Бонусные игры</button>
         <button id="btn-toggle-timer" class="menu-btn btn-cyan">⏱ Таймер: ВКЛ</button>
-		<button id="btn-toggle-tiles" class="menu-btn btn-orange">🀄 Стиль фишек</button>
+        <button id="btn-toggle-tiles" class="menu-btn btn-orange">🀄 Стиль фишек</button>
       </div>
     </div>
 
@@ -27,8 +27,8 @@
     <div id="game-screen" class="screen">
       <div class="top-bar">
         <button id="btn-pause" class="bar-btn btn-gray">☰ Меню</button>
-        <div id="info-lbl">Ур: 1/20 | Очки: 0</div>
-        <div id="fog-lbl" class="hidden">🌫 Туман: 0/10</div>
+        <span id="info-lbl">Ур: 1/20 | Очки: 0</span>
+        <span id="fog-lbl" class="hidden">🌫 Туман: 0/10</span>
         <div id="timer-bar-wrap">
           <div id="timer-bar-fill"></div>
           <span id="timer-bar-text"></span>
@@ -43,7 +43,7 @@
       </div>
     </div>
 
-    <!-- Модальное окно паузы -->
+    <!-- Модалка паузы -->
     <div id="pause-modal" class="modal hidden">
       <div class="modal-card">
         <h2>⏸ ИГРА НА ПАУЗЕ, НЕ ОЧКУЙ</h2>
@@ -54,55 +54,55 @@
       </div>
     </div>
 
-    <!-- Модальное окно выбора бонусных игр -->
+    <!-- Модалка выбора бонусных мини-игр -->
     <div id="bonus-list-modal" class="modal hidden">
       <div class="modal-card">
         <h2>🎲 Бонусные мини-игры</h2>
         <div id="bonus-games-buttons"></div>
-        <button id="btn-close-bonus-list" class="bar-btn btn-gray" style="margin-top:12px;">Закрыть</button>
+        <button id="btn-close-bonus-list" class="menu-btn btn-red">Закрыть</button>
       </div>
     </div>
 
-    <!-- Модальное окно активной мини-игры -->
+    <!-- Модалка активной мини-игры -->
     <div id="minigame-modal" class="modal hidden">
       <div class="modal-card minigame-card">
         <div class="mg-header">
           <span id="mg-title">Мини-игра</span>
-          <button id="btn-close-mg" class="bar-btn btn-gray">Закрыть</button>
+          <button id="btn-close-mg" class="bar-btn btn-red">Закрыть</button>
         </div>
         <div id="mg-status"></div>
-        <div id="mg-hint"></div>
         <div id="mg-stage"></div>
+        <div id="mg-hint"></div>
       </div>
     </div>
   </div>
 
-
-  <script src="game.js"></script>
-  <script src="minigames_core.js"></script>
-  <script src="minigames/01_memory.js"></script>
-  <script src="minigames/02_thimbles.js"></script>
-  <script src="minigames/03_runner.js"></script>
-  <script src="minigames/04_wolf_eggs.js"></script>
-  <script src="minigames/05_tanks.js"></script>
-  <script src="minigames/06_fifteen.js"></script>
-  <script src="minigames/07_blackjack.js"></script>
-  <script src="minigames/08_tetris.js"></script>
-  <script src="minigames/09_arkanoid.js"></script>
-  <script src="minigames/10_solitaire.js"></script>
-  <script src="minigames/11_swim.js"></script>
-  <script src="minigames/12_wires.js"></script>
-  <script src="minigames/13_minigame.js"></script>
-  <script src="minigames/14_minigame.js"></script>
-  <script src="minigames/15_minigame.js"></script>
-  <script src="minigames/16_minigame.js"></script>
-  <script src="minigames/17_minigame.js"></script>
-  <script src="minigames/18_minigame.js"></script>
-  <script src="minigames/19_minigame.js"></script>
-  <script src="minigames/20_minigame.js"></script>
-  <script src="minigames/21_minigame.js"></script>
-  <script src="minigames/22_minigame.js"></script>
-  <script src="minigames/23_minigame.js"></script>
-  <script src="minigames/24_minigame.js"></script>
+  <!-- Ядро и все 24 мини-игры -->
+  <script src="minigames_core.js?v=4"></script>
+  <script src="minigames/01_memory.js?v=4"></script>
+  <script src="minigames/02_thimbles.js?v=4"></script>
+  <script src="minigames/03_runner.js?v=4"></script>
+  <script src="minigames/04_wolf_eggs.js?v=4"></script>
+  <script src="minigames/05_tanks.js?v=4"></script>
+  <script src="minigames/06_fifteen.js?v=4"></script>
+  <script src="minigames/07_blackjack.js?v=4"></script>
+  <script src="minigames/08_tetris.js?v=4"></script>
+  <script src="minigames/09_arkanoid.js?v=4"></script>
+  <script src="minigames/10_solitaire.js?v=4"></script>
+  <script src="minigames/11_swim.js?v=4"></script>
+  <script src="minigames/12_wires.js?v=4"></script>
+  <script src="minigames/13_minigame.js?v=4"></script>
+  <script src="minigames/14_minigame.js?v=4"></script>
+  <script src="minigames/15_minigame.js?v=4"></script>
+  <script src="minigames/16_minigame.js?v=4"></script>
+  <script src="minigames/17_minigame.js?v=4"></script>
+  <script src="minigames/18_minigame.js?v=4"></script>
+  <script src="minigames/19_minigame.js?v=4"></script>
+  <script src="minigames/20_minigame.js?v=4"></script>
+  <script src="minigames/21_minigame.js?v=4"></script>
+  <script src="minigames/22_minigame.js?v=4"></script>
+  <script src="minigames/23_minigame.js?v=4"></script>
+  <script src="minigames/24_minigame.js?v=4"></script>
+  <script src="game.js?v=4"></script>
 </body>
 </html>
