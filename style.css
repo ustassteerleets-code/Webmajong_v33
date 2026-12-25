@@ -1,0 +1,300 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+body {
+  background: #0d1318;
+  color: #ecf0f1;
+  font-family: Arial, Helvetica, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+#app-wrapper {
+  width: 992px;
+  height: 838px;
+  position: relative;
+  background: #000000;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.75);
+  transform-origin: center center;
+}
+
+.screen {
+  width: 100%;
+  height: 100%;
+  display: none;
+  position: relative;
+}
+
+.screen.active {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Главное меню */
+#menu-screen {
+  background-color: #000000;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  align-items: center;
+}
+
+#menu-bonus-badge {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  background: #11161d;
+  color: #00e676;
+  border: 1px solid #37474f;
+  padding: 7px 14px;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.menu-header {
+  margin-top: 135px;
+  text-align: center;
+  text-shadow: 0 3px 8px rgba(0, 0, 0, 0.85);
+}
+
+.menu-header h1 {
+  color: #ffd54f;
+  font-size: 44px;
+  letter-spacing: 1px;
+  margin-bottom: 10px;
+}
+
+.menu-header p {
+  color: #b0bec5;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.menu-box {
+  margin-top: 48px;
+  background: rgba(17, 22, 29, 0.92);
+  border: 2px solid #455a64;
+  border-radius: 6px;
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.menu-btn {
+  width: 310px;
+  padding: 13px 16px;
+  font-size: 17px;
+  font-weight: bold;
+  color: #ffffff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: transform 0.08s ease, filter 0.12s ease;
+}
+
+.menu-btn:active, .bar-btn:active {
+  transform: scale(0.97);
+}
+
+.btn-green { background: #2e7d32; }
+.btn-green:hover { background: #388e3c; }
+.btn-blue { background: #1565c0; }
+.btn-blue:hover { background: #1976d2; }
+.btn-cyan { background: #00838f; }
+.btn-cyan:hover { background: #0097a7; }
+.btn-purple { background: #6a1b9a; }
+.btn-purple:hover { background: #7b1fa2; }
+.btn-orange { background: #e65100; }
+.btn-orange:hover { background: #ef6c00; }
+.btn-red { background: #c62828; }
+.btn-red:hover { background: #d32f2f; }
+.btn-gray { background: #37474f; }
+.btn-gray:hover { background: #455a64; }
+
+/* Игровой экран */
+#game-screen {
+  background: #1b2631;
+}
+
+.top-bar {
+  height: 54px;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #1b2631;
+}
+
+.bar-btn {
+  padding: 7px 13px;
+  font-size: 13px;
+  font-weight: bold;
+  color: #ffffff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.bar-btn:disabled {
+  background: #546e7a;
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+#info-lbl {
+  font-size: 14px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+#fog-lbl {
+  background: #4a148c;
+  color: #f3e5f5;
+  font-size: 12px;
+  font-weight: bold;
+  padding: 4px 9px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+#timer-bar-wrap {
+  width: 340px;
+  height: 22px;
+  background: #263238;
+  border: 2px solid #546e7a;
+  border-radius: 3px;
+  position: relative;
+  overflow: hidden;
+  background-size: 100% 100%;
+}
+
+#timer-bar-fill {
+  height: 100%;
+  width: 100%;
+  background: #00e676;
+  background-size: 340px 22px;
+  transition: width 0.25s linear;
+}
+
+#timer-bar-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 13px;
+  font-weight: bold;
+  color: #ffffff;
+  text-shadow: 0 1px 2px #000;
+}
+
+.right-controls {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+
+.canvas-holder {
+  padding: 0 12px 12px 12px;
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+}
+
+#game-canvas {
+  background: #263238;
+  display: block;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  image-rendering: -webkit-optimize-contrast;
+}
+
+/* Модальные окна */
+.hidden {
+  display: none !important;
+}
+
+.modal {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 12, 16, 0.82);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 50;
+}
+
+.modal-card {
+  background: #1b2631;
+  border: 2px solid #455a64;
+  border-radius: 8px;
+  padding: 22px 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 96%;
+  max-height: 96%;
+}
+
+.modal-card h2 {
+  color: #ffd54f;
+  font-size: 20px;
+  margin-bottom: 6px;
+}
+
+#bonus-games-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.minigame-card {
+  padding: 14px 18px;
+  gap: 6px;
+}
+
+.mg-header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+#mg-title {
+  color: #ffd54f;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+#mg-status {
+  color: #ffd54f;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+#mg-hint {
+  color: #80deea;
+  font-size: 13px;
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+
+#mg-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
