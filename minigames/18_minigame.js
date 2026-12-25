@@ -13,10 +13,10 @@ window.WEB_MINIGAMES.push({
 
     const LEVELS = [
       { num: 1, rows: 5, offsetY: 48,  baseSpeed: 390, maxSpeed: 540, bonus: 10, mode: "normal", label: "Ур. 1/5: Обычный" },
-      { num: 2, rows: 5, offsetY: 48,  baseSpeed: 700, maxSpeed: 880, bonus: 10, mode: "fast",   label: "Ур. 2/5: Скорость x2" },
-      { num: 3, rows: 5, offsetY: 48,  baseSpeed: 480, maxSpeed: 880, bonus: 10, mode: "chaos",  label: "Ур. 3/5: Хаос-скорость" },
+      { num: 2, rows: 5, offsetY: 48,  baseSpeed: 600, maxSpeed: 680, bonus: 10, mode: "fast",   label: "Ур. 2/5: Скорость x2" },
+      { num: 3, rows: 5, offsetY: 48,  baseSpeed: 480, maxSpeed: 840, bonus: 10, mode: "chaos",  label: "Ур. 3/5: Хаос-скорость" },
       { num: 4, rows: 4, offsetY: 185, baseSpeed: 500, maxSpeed: 720, bonus: 10, mode: "bot1",   botSpeed: 260, label: "Ур. 4/5: Лёгкий Босс" },
-      { num: 5, rows: 4, offsetY: 185, baseSpeed: 640, maxSpeed: 920, bonus: 20, mode: "bot2",   botSpeed: 410, label: "Ур. 5/5: Сложный Босс" }
+      { num: 5, rows: 4, offsetY: 185, baseSpeed: 600, maxSpeed: 820, bonus: 20, mode: "bot2",   botSpeed: 410, label: "Ур. 5/5: Сложный Босс" }
     ];
 
     let levelIdx = 0;
