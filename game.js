@@ -460,14 +460,33 @@ class MahjongWebApp {
     const wrap = document.getElementById("app-wrapper");
     const vw = document.documentElement.clientWidth || window.innerWidth;
     const vh = document.documentElement.clientHeight || window.innerHeight;
-    const scaleX = vw / 992;
-    const scaleY = vh / 838;
-    const scale = Math.min(scaleX, scaleY, 1.0);
+
+    const mgModal = document.getElementById("minigame-modal");
+    const isMgOpen = mgModal && !mgModal.classList.contains("hidden");
+    const menuScreen = document.getElementById("menu-screen");
+    const isMenuOpen = menuScreen && menuScreen.classList.contains("active");
+
+    let targetW = 992;
+    let targetH = 838;
+
+    if (isMgOpen) {
+      // Масштаб под карточку мини-игры
+      targetW = 920;
+      targetH = 575;
+    } else if (isMenuOpen && vw < 900) {
+      // На телефоне растягиваем главное меню на весь экран
+      targetW = 460;
+      targetH = 680;
+    }
+
+    const scaleX = vw / targetW;
+    const scaleY = vh / targetH;
+    const scale = Math.min(scaleX, scaleY, 1.35);
+
     wrap.style.left = "50%";
     wrap.style.top = "50%";
     wrap.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(4)})`;
   }
-
 
   _bindEvents() {
     document.getElementById("btn-start").onclick = () => {
@@ -566,7 +585,9 @@ class MahjongWebApp {
   _showScreen(screenId) {
     document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
     document.getElementById(screenId).classList.add("active");
+    this._fitViewport();
   }
+
 
   _updateMenuBg() {
     const menu = document.getElementById("menu-screen");
