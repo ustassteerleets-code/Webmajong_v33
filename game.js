@@ -68,6 +68,8 @@ class WebSoundManager {
       level_up: "level_up.wav",
       timeout: "timeout.wav",
 	  jump: "jump.wav",
+      babble1: "babble1.wav",
+      babble2: "babble2.wav",
 	  arkanoid_click: "arkanoid_click.wav",
       arkanoid_brick: "arkanoid_brick.wav",
 	  arkanoid_wall: "arkanoid_wall.wav"
@@ -1307,28 +1309,26 @@ class MahjongWebApp {
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
 
-    // 1. Внешнее неоновое свечение молнии
-    ctx.shadowColor = glowColor;
-    ctx.shadowBlur = 14;
-    ctx.strokeStyle = mainColor;
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    jagged.forEach(([px, py], idx) => {
-      if (idx === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    });
-    ctx.stroke();
+    const drawBoltLine = (color, width, alpha = 1) => {
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      jagged.forEach(([px, py], idx) => {
+        if (idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+    };
 
-    // 2. Яркая белая сердцевина разряда
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    jagged.forEach(([px, py], idx) => {
-      if (idx === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    });
-    ctx.stroke();
+    // 1. Внешний ореол (без тормозящего shadowBlur)
+    drawBoltLine(glowColor, 11, 0.35);
+    // 2. Основной цвет молнии
+    drawBoltLine(mainColor, 5, 1);
+    // 3. Белая сердцевина
+    drawBoltLine("#ffffff", 2, 1);
+    ctx.globalAlpha = 1;
+
 
     // 3. Вспышки на концах (в центрах обеих соединяемых фишек)
     for (const [ex, ey] of [pts[0], pts[pts.length - 1]]) {
@@ -1368,9 +1368,7 @@ class MahjongWebApp {
       if (crackleTimer) clearInterval(crackleTimer);
       this.activeBolt = null;
       this.spawnTileShatter(pos1[0], pos1[1], pos1[2]);
-
-
-      this.spawnTileShatter(pos1[0], pos1[1], pos1[2]);
+      this.spawnTileShatter(pos2[0], pos2[1], pos2[2]);
       this.board.grids[pos1[0]][pos1[1]][pos1[2]] = null;
       this.board.grids[pos2[0]][pos2[1]][pos2[2]] = null;
       this.revealedTiles = this.revealedTiles.filter(p => !this._samePos(p, pos1) && !this._samePos(p, pos2));

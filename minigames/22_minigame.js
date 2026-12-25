@@ -31,6 +31,7 @@ window.WEB_MINIGAMES.push({
     let elapsedSec = 0;
     let swimSpeed = 240;
     let nextSpawnX = CW + 120;
+	let bgX = 0;
 
     let obstacles = new Array();
     let bubbles = new Array();
@@ -66,7 +67,8 @@ window.WEB_MINIGAMES.push({
 
     const doSwimStroke = () => {
       vy = Math.max(maxRiseSpeed, vy + swimImpulse);
-      sound.playSfx("click");
+      const sfx = ["babble1", "babble2", null][Math.floor(Math.random() * 3)];
+      if (sfx) sound.playSfx(sfx);
       for (let i = 0; i < 3; i++) {
         spawnBubble(PX + 6 + Math.random() * 12, py + PH / 2 + (Math.random() * 14 - 7), 3 + Math.random() * 3);
       }
@@ -140,9 +142,16 @@ window.WEB_MINIGAMES.push({
       MG_UI.setStatus(`${hearts} | До берега: ${pct}% | Награда: +${totalBonus} с`, "#ffd54f");
     };
 
-    const drawScene = (now) => {
-      ctx.fillStyle = waterGrad;
-      ctx.fillRect(0, 0, CW, CH);
+        const drawScene = (now) => {
+      const bgImg = MG_UI.getImage("swim_bg.png");
+      if (bgImg) {
+        const shift = Math.floor(bgX % CW);
+        ctx.drawImage(bgImg, shift, 0, CW, CH);
+        ctx.drawImage(bgImg, shift + CW, 0, CW, CH);
+      } else {
+        ctx.fillStyle = waterGrad;
+        ctx.fillRect(0, 0, CW, CH);
+      }
 
       ctx.fillStyle = "#e0f7fa";
       bubbles.forEach(b => {
@@ -302,6 +311,7 @@ window.WEB_MINIGAMES.push({
 
       const progress = elapsedSec / TARGET_SEC;
       swimSpeed = 240 + progress * 95;
+	  bgX -= swimSpeed * 0.5 * dt;
       nextSpawnX -= swimSpeed * dt;
       if (nextSpawnX <= CW) spawnObstacle();
 
@@ -374,6 +384,6 @@ window.WEB_MINIGAMES.push({
       }
     });
 
-    MG_UI.preload([...FISH_SKINS.map(f => f.img), "hook.png", "seaweed.png", "urchin.png", "coin.png"], () => drawScene(performance.now()));
+        MG_UI.preload([...FISH_SKINS.map(f => f.img), "swim_bg.png", "hook.png", "seaweed.png", "urchin.png", "coin.png"], () => drawScene(performance.now()));
   }
 });
