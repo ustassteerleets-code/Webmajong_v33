@@ -13,7 +13,6 @@ window.WEB_MINIGAMES.push({
       BR: { hen: new Array(795, 275), start: new Array(755, 290), end: new Array(585, 385), side: "R" }
     };
 
-
     let wolfPos = "TL";
     let caughtCount = 0;
     let lives = MAX_LIVES;
@@ -22,8 +21,8 @@ window.WEB_MINIGAMES.push({
     const henLayTimers = { TL: 0, BL: 0, TR: 0, BR: 0 };
 
     let startTime = performance.now();
+    let lastFrameTime = startTime;
     let lastSpawnTime = 0;
-    let lastStepTime = 0;
     let gameOver = false, closed = false, rafId = null, timer = null;
 
     const finish = (won, bonus) => {
@@ -78,7 +77,6 @@ window.WEB_MINIGAMES.push({
         const [ex, ey] = cfg.end;
         const isRight = cfg.side === "R";
 
-        
         if (!bgImg) {
           ctx.strokeStyle = "#8d6e63";
           ctx.lineWidth = 8;
@@ -134,27 +132,31 @@ window.WEB_MINIGAMES.push({
         ctx.fill();
       }
 
-      // Яйца (6 фаз качения)
+      // Яйца (плавное качение и смена 6 фаз из атласа)
       eggs.forEach(egg => {
         const cfg = CHUTES[egg.chute];
         const [sx, sy] = cfg.start;
         const [ex, ey] = cfg.end;
-        const t = egg.step / (EGG_STEPS - 1);
-        const cx = Math.round(sx + (ex - sx) * t);
-        const cy = Math.round(sy + (ey - sy) * t);
-        const frame = cfg.side === "L" ? (egg.step + 1) : (EGG_STEPS - egg.step);
-        const eggImg = MG_UI.getImage(`egg_${frame}.png`);
+        const t = Math.min(1, egg.progress);
+        const cx = sx + (ex - sx) * t;
+        const cy = sy + (ey - sy) * t;
 
-        if (eggImg) {
-          ctx.drawImage(eggImg, cx - EGG_W / 2, cy - EGG_H / 2, EGG_W, EGG_H);
+        // Стало (крутится в 2 раза быстрее — 2 полных оборота по лотку):
+        const spins = 2; // 2 = в 2 раза быстрее, 3 = в 3 раза быстрее
+        const rawStep = Math.floor(t * EGG_STEPS * spins) % EGG_STEPS;
+        const frameIdx = cfg.side === "L" ? rawStep : (EGG_STEPS - 1 - rawStep);
+
+        const eggsAtlas = MG_UI.getImage("eggs_atlas.png");
+        if (eggsAtlas) {
+          const frameW = eggsAtlas.width / 6;
+          const frameH = eggsAtlas.height;
+          const srcX = frameIdx * frameW;
+          ctx.drawImage(eggsAtlas, srcX, 0, frameW, frameH, cx - EGG_W / 2, cy - EGG_H / 2, EGG_W, EGG_H);
         } else {
-          ctx.fillStyle = "#fffde7";
-          ctx.strokeStyle = "#fbc02d";
-          ctx.lineWidth = 2;
+          ctx.fillStyle = "#ffffff";
           ctx.beginPath();
           ctx.ellipse(cx, cy, 11, 14, 0, 0, Math.PI * 2);
           ctx.fill();
-          ctx.stroke();
         }
       });
 
@@ -171,55 +173,51 @@ window.WEB_MINIGAMES.push({
         }
       });
     };
-
     const loop = (now) => {
       if (closed || gameOver) return;
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
       const elapsedSec = (now - startTime) / 1000;
       const tier = Math.floor(elapsedSec / 5);
       const spawnInt = Math.max(380, 1350 - tier * 110);
       const stepInt = Math.max(160, 420 - tier * 25);
-      let dirty = false;
+      const rollDurationSec = (stepInt * EGG_STEPS) / 1000;
 
       if (now - lastSpawnTime >= spawnInt) {
         lastSpawnTime = now;
-        const busy = new Set(eggs.filter(e => e.step === 0).map(e => e.chute));
+        const busy = new Set(eggs.filter(e => e.progress < 0.18).map(e => e.chute));
         const free = Object.keys(CHUTES).filter(k => !busy.has(k));
         if (free.length > 0) {
           const cid = free[Math.floor(Math.random() * free.length)];
-          eggs.push({ chute: cid, step: 0 });
+          eggs.push({ chute: cid, progress: 0 });
           henLayTimers[cid] = 8;
-          dirty = true;
         }
       }
 
-      if (now - lastStepTime >= stepInt) {
-        lastStepTime = now;
-        const nextEggs = [];
-        eggs.forEach(egg => {
-          egg.step++;
-          if (egg.step < EGG_STEPS) {
-            nextEggs.push(egg);
-          } else if (wolfPos === egg.chute) {
-            caughtCount++;
-            sound.playSfx("match");
-          } else {
-            lives--;
-            sound.playSfx("error");
-            const cfg = CHUTES[egg.chute];
-            brokenEffects.push({ x: cfg.end[0] + (cfg.side === "L" ? -25 : 25), y: CH - 35, ttl: 18 });
-          }
-        });
-        eggs = nextEggs;
-        dirty = true;
-      }
+      const nextEggs = [];
+      eggs.forEach(egg => {
+        egg.progress += dt / rollDurationSec;
+        if (egg.progress < 1) {
+          nextEggs.push(egg);
+        } else if (wolfPos === egg.chute) {
+          caughtCount++;
+          sound.playSfx("match");
+        } else {
+          lives--;
+          sound.playSfx("error");
+          const cfg = CHUTES[egg.chute];
+          brokenEffects.push({ x: cfg.end[0] + (cfg.side === "L" ? -25 : 25), y: CH - 35, ttl: 18 });
+        }
+      });
+      eggs = nextEggs;
 
       Object.keys(henLayTimers).forEach(k => {
-        if (henLayTimers[k] > 0 && --henLayTimers[k] === 0) dirty = true;
+        if (henLayTimers[k] > 0) henLayTimers[k]--;
       });
       if (brokenEffects.length > 0) {
         brokenEffects.forEach(e => e.ttl--);
         brokenEffects = brokenEffects.filter(e => e.ttl > 0);
-        dirty = true;
       }
 
       const bonusSec = Math.floor(caughtCount / 3);
@@ -239,7 +237,7 @@ window.WEB_MINIGAMES.push({
         return;
       }
 
-      if (dirty) drawScene();
+      drawScene();
       rafId = requestAnimationFrame(loop);
     };
 
@@ -256,11 +254,12 @@ window.WEB_MINIGAMES.push({
       }
     });
 
-    const files = ["wolf_bg.png", "wolf_top.png", "wolf_bottom.png", "hen_idle.png", "hen_lay.png", "egg_broken.png",
-      ...Array.from({ length: EGG_STEPS }, (_, i) => `egg_${i + 1}.png`)];
+    const files = ["wolf_bg.png", "wolf_top.png", "wolf_bottom.png", "hen_idle.png", "hen_lay.png", "eggs_atlas.png"];
     MG_UI.preload(files, () => {
+      lastFrameTime = performance.now();
       drawScene();
       rafId = requestAnimationFrame(loop);
     });
   }
 });
+
