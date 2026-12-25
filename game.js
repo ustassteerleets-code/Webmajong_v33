@@ -457,11 +457,13 @@ class MahjongWebApp {
 
   _fitViewport() {
     const wrap = document.getElementById("app-wrapper");
-    const scaleX = window.innerWidth / 992;
-    const scaleY = window.innerHeight / 838;
+    const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+    const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    const scaleX = vw / 992;
+    const scaleY = vh / 838;
     const scale = Math.min(scaleX, scaleY, 1.0);
     wrap.style.transform = `scale(${scale.toFixed(4)})`;
-    this._syncFxPosition();
+    window.scrollTo(0, 0);
   }
 
   _bindEvents() {

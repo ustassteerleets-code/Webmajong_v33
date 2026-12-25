@@ -4,7 +4,6 @@ const MG_UI = {
   _cleanupFn: null,
   _imgCache: {},
   _resizeHandler: null,
-  _stageObserver: null,
   _dismissedRotate: false,
 
   getImage(filename) {
@@ -30,12 +29,15 @@ const MG_UI = {
     });
   },
 
-  _updateRotateBanner(canvas) {
+  _checkOrientation() {
     const modal = document.getElementById("minigame-modal");
-    if (!modal) return;
+    const stage = document.getElementById("mg-stage");
+    if (!modal || modal.classList.contains("hidden") || !stage) return;
+
+    const canvas = stage.querySelector("canvas");
     let banner = document.getElementById("mg-rotate-banner");
 
-    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth <= 900;
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     const isPortrait = window.innerHeight > window.innerWidth;
     const isWideGame = canvas && (canvas.width / canvas.height >= 1.35);
 
@@ -44,14 +46,14 @@ const MG_UI = {
         banner = document.createElement("div");
         banner.id = "mg-rotate-banner";
         banner.style.cssText =
-          "position:fixed;inset:0;background:rgba(10,16,24,0.92);z-index:9999;" +
+          "position:fixed;inset:0;background:rgba(10,16,24,0.94);z-index:9999;" +
           "display:flex;flex-direction:column;justify-content:center;align-items:center;" +
           "text-align:center;padding:24px;color:#fff;font-family:Arial,sans-serif;";
         banner.innerHTML =
           '<div style="font-size:52px;margin-bottom:14px;">📱🔄</div>' +
           '<div style="font-size:20px;font-weight:bold;color:#ffd54f;margin-bottom:8px;">Поверните телефон горизонтально</div>' +
-          '<div style="font-size:14px;color:#b0bec5;max-width:300px;line-height:1.4;margin-bottom:20px;">Эта мини-игра рассчитана на широкий экран — так будет гораздо удобнее!</div>' +
-          '<button id="mg-rotate-skip" style="padding:10px 18px;font-size:14px;font-weight:bold;background:#37474f;color:#fff;border:none;border-radius:6px;cursor:pointer;">Играть вертикально</button>';
+          '<div style="font-size:14px;color:#b0bec5;max-width:300px;line-height:1.4;margin-bottom:20px;">Так игровое поле станет во весь экран!</div>' +
+          '<button id="mg-rotate-skip" style="padding:10px 18px;font-size:14px;font-weight:bold;background:#37474f;color:#fff;border:none;border-radius:6px;">Играть вертикально</button>';
         document.body.appendChild(banner);
         document.getElementById("mg-rotate-skip").onclick = () => {
           this._dismissedRotate = true;
@@ -61,26 +63,6 @@ const MG_UI = {
     } else if (banner) {
       banner.remove();
     }
-  },
-
-  _fitStage() {
-    const stage = document.getElementById("mg-stage");
-    const modal = document.getElementById("minigame-modal");
-    if (!stage || !modal || modal.classList.contains("hidden")) return;
-
-    const canvas = stage.querySelector("canvas");
-    if (!canvas || !canvas.width || !canvas.height) return;
-
-    this._updateRotateBanner(canvas);
-
-    const maxW = Math.min(window.innerWidth, 960) - 36;
-    const maxH = window.innerHeight - 125;
-    if (maxW <= 0 || maxH <= 0) return;
-
-    const scale = Math.min(1, maxW / canvas.width, maxH / canvas.height);
-    canvas.style.width = `${Math.floor(canvas.width * scale)}px`;
-    canvas.style.height = `${Math.floor(canvas.height * scale)}px`;
-    canvas.style.touchAction = "none";
   },
 
   open(title, onCloseCallback) {
@@ -93,17 +75,14 @@ const MG_UI = {
     stage.innerHTML = "";
     document.getElementById("minigame-modal").classList.remove("hidden");
 
-    const fit = () => {
-      this._fitStage();
-      setTimeout(() => this._fitStage(), 150);
+    const onResize = () => {
+      this._checkOrientation();
+      if (window.app && window.app._fitViewport) window.app._fitViewport();
     };
-    this._resizeHandler = fit;
-    window.addEventListener("resize", fit);
-    window.addEventListener("orientationchange", fit);
-
-    const observer = new MutationObserver(() => fit());
-    observer.observe(stage, { childList: true });
-    this._stageObserver = observer;
+    this._resizeHandler = onResize;
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", () => setTimeout(onResize, 200));
+    setTimeout(onResize, 50);
 
     const closeBtn = document.getElementById("btn-close-mg");
     closeBtn.onclick = () => {
@@ -132,15 +111,9 @@ const MG_UI = {
   close(hideModal = true) {
     const banner = document.getElementById("mg-rotate-banner");
     if (banner) banner.remove();
-
     if (this._resizeHandler) {
       window.removeEventListener("resize", this._resizeHandler);
-      window.removeEventListener("orientationchange", this._resizeHandler);
       this._resizeHandler = null;
-    }
-    if (this._stageObserver) {
-      this._stageObserver.disconnect();
-      this._stageObserver = null;
     }
     if (this._cleanupFn) {
       try { this._cleanupFn(); } catch (e) {}
