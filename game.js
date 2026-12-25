@@ -503,6 +503,11 @@ class MahjongWebApp {
     this.selected = null;
     this.hintPair = null;
     this.isAnimating = false;
+	this.fxEnabled = true;
+	this.shards = [];
+    this.shardsRaf = null;
+    this.lastShardTs = 0;
+
 
     this._bindEvents();
     this._fitViewport();
@@ -639,7 +644,21 @@ class MahjongWebApp {
       btn.className = on ? "menu-btn btn-purple" : "menu-btn btn-gray";
     };
 
-    document.getElementById("btn-to-menu").onclick = () => {
+    const fxBtn = document.getElementById("btn-toggle-fx");
+    if (fxBtn) {
+      fxBtn.onclick = () => {
+        this.sound.playSfx("click");
+        this.fxEnabled = !this.fxEnabled;
+        if (!this.fxEnabled) {
+          this.shards = [];
+          this.drawOverlay();
+        }
+        fxBtn.textContent = this.fxEnabled ? "✨ Выключить анимацию" : "✨ Включить анимацию";
+        fxBtn.className = this.fxEnabled ? "menu-btn btn-cyan" : "menu-btn btn-gray";
+      };
+    }
+
+	document.getElementById("btn-to-menu").onclick = () => {
       this.sound.playSfx("click");
       document.getElementById("pause-modal").classList.add("hidden");
       this.showMainMenu();
@@ -755,6 +774,7 @@ class MahjongWebApp {
     this.selected = null;
     this.hintPair = null;
     this.isAnimating = false;
+	this.shards = [];
 
     const params = this.getLevelParams(level);
     this.isFogLevel = params.isFog;
@@ -848,6 +868,86 @@ class MahjongWebApp {
     return [cx, cy];
   }
 
+  spawnTileShatter(layer, r, c) {
+    const tileId = this.board.grids[layer][r][c];
+    if (tileId === null) return;
+    if (!this.fxEnabled) return;
+
+    const [x1, y1] = this.cellToRect(r, c, layer);
+    const tw = CONFIG.TILE_W;
+    const th = CONFIG.TILE_H;
+    const [fn, , fgCol, bgCol] = CONFIG.TILE_TYPES[tileId];
+
+    const imgName = this.tileStyle === 1 ? fn : (this.tileStyle === 2 ? fn.replace(".png", "_1.png") : (this.tileStyle === 3 ? fn.replace(".png", "_2.png") : null));
+    const tileImg = imgName ? this.assets.getTile(imgName) : null;
+
+    // Разбиваем фишку на 3 колонки x 4 ряда = 12 осколков
+    const cols = 4, rows = 5;
+    const sw = tw / cols, sh = th / rows;
+
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        const px = x1 + col * sw;
+        const py = y1 + row * sh;
+        // Разлет от центра фишки + небольшой подброс вверх
+        const dirX = (col - 1.5) * (38 + Math.random() * 50) + (Math.random() * 35 - 17);
+        const dirY = -60 - Math.random() * 110 + row * 15;
+
+        this.shards.push({
+          x: px + sw / 2,
+          y: py + sh / 2,
+          w: sw,
+          h: sh,
+          sx: tileImg ? (col * (tileImg.width / cols)) : 0,
+          sy: tileImg ? (row * (tileImg.height / rows)) : 0,
+          sWidth: tileImg ? (tileImg.width / cols) : 0,
+          sHeight: tileImg ? (tileImg.height / rows) : 0,
+          img: tileImg,
+          bg: bgCol,
+          fg: fgCol,
+          vx: dirX,
+          vy: dirY,
+          angle: 0,
+          vAngle: (Math.random() - 0.5) * 9,
+          life: 1.0,
+          decay: 0.65 + Math.random() * 0.25 // исчезают примерно за 1.2 - 1.5 сек
+        });
+      }
+    }
+
+    if (!this.shardsRaf) {
+      this.lastShardTs = performance.now();
+      const tick = (now) => {
+        const dt = Math.min(0.05, (now - this.lastShardTs) / 1000);
+		if (this.isPaused) {
+          this.shardsRaf = requestAnimationFrame(tick);
+          return;
+        }
+        this.lastShardTs = now;
+
+        for (let i = this.shards.length - 1; i >= 0; i--) {
+          const s = this.shards[i];
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          s.vy += 680 * dt; // гравитация падения вниз
+          s.angle += s.vAngle * dt;
+          s.life -= s.decay * dt;
+          if (s.life <= 0 || s.y > this.logicalH + 40) {
+            this.shards.splice(i, 1);
+          }
+        }
+
+        this.drawOverlay();
+        if (this.shards.length > 0) {
+          this.shardsRaf = requestAnimationFrame(tick);
+        } else {
+          this.shardsRaf = null;
+        }
+      };
+      this.shardsRaf = requestAnimationFrame(tick);
+    }
+  }
+
   // Быстрая отрисовка ТОЛЬКО рамок выделения и подсказок на верхнем прозрачном слое
   drawOverlay() {
     const ctx = this.fxCtx;
@@ -873,6 +973,25 @@ class MahjongWebApp {
         ctx.strokeRect(x1 + 1.5, y1 + 1.5, CONFIG.TILE_W - 3, CONFIG.TILE_H - 3);
       }
     }
+    if (this.shards.length > 0) {
+      for (const s of this.shards) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, s.life);
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.angle);
+        if (s.img) {
+          ctx.drawImage(s.img, s.sx, s.sy, s.sWidth, s.sHeight, -s.w / 2, -s.h / 2, s.w, s.h);
+        } else {
+          ctx.fillStyle = s.bg;
+          ctx.strokeStyle = s.fg;
+          ctx.lineWidth = 1;
+          ctx.fillRect(-s.w / 2, -s.h / 2, s.w, s.h);
+          ctx.strokeRect(-s.w / 2, -s.h / 2, s.w, s.h);
+        }
+        ctx.restore();
+      }
+    }
+
   }
 
   // Полная перерисовка фишек (вызывается только при старте, удалении пары или перемешивании)
@@ -1059,6 +1178,8 @@ class MahjongWebApp {
     ctx.stroke();
 
     setTimeout(() => {
+      this.spawnTileShatter(pos1[0], pos1[1], pos1[2]);
+      this.spawnTileShatter(pos2[0], pos2[1], pos2[2]);
       this.board.grids[pos1[0]][pos1[1]][pos1[2]] = null;
       this.board.grids[pos2[0]][pos2[1]][pos2[2]] = null;
       this.revealedTiles = this.revealedTiles.filter(p => !this._samePos(p, pos1) && !this._samePos(p, pos2));
