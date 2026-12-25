@@ -35,8 +35,8 @@ const CONFIG = {
     ["tile_20.png", "🔮", "#6A1B9A", "#F3E5F5"],
     ["tile_21.png", "🦉", "#4E342E", "#EFEBE9"],
     ["tile_22.png", "🎵", "#4527A0", "#EDE7F6"],
-    ["tile_23.png", "⚓", "#1565C0", "#E3F2FD"],
-    ["tile_24.png", "🦊", "#E65100", "#FFF3E0"]
+    ["tile_23.png", "⚓", "#1565C0", "#E3F2FD"]
+    
   ]
 };
 
