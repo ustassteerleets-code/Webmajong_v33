@@ -4,6 +4,8 @@ const MG_UI = {
   _cleanupFn: null,
   _imgCache: {},
   _resizeHandler: null,
+  _stageObserver: null,
+  _dismissedRotate: false,
 
   getImage(filename) {
     if (this._imgCache[filename] !== undefined) return this._imgCache[filename];
@@ -26,7 +28,39 @@ const MG_UI = {
       img.onload = () => { this._imgCache[fn] = img; step(); };
       img.onerror = () => { this._imgCache[fn] = null; step(); };
     });
+  },
 
+  _updateRotateBanner(canvas) {
+    const modal = document.getElementById("minigame-modal");
+    if (!modal) return;
+    let banner = document.getElementById("mg-rotate-banner");
+
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth <= 900;
+    const isPortrait = window.innerHeight > window.innerWidth;
+    const isWideGame = canvas && (canvas.width / canvas.height >= 1.35);
+
+    if (isMobile && isPortrait && isWideGame && !this._dismissedRotate) {
+      if (!banner) {
+        banner = document.createElement("div");
+        banner.id = "mg-rotate-banner";
+        banner.style.cssText =
+          "position:fixed;inset:0;background:rgba(10,16,24,0.92);z-index:9999;" +
+          "display:flex;flex-direction:column;justify-content:center;align-items:center;" +
+          "text-align:center;padding:24px;color:#fff;font-family:Arial,sans-serif;";
+        banner.innerHTML =
+          '<div style="font-size:52px;margin-bottom:14px;">📱🔄</div>' +
+          '<div style="font-size:20px;font-weight:bold;color:#ffd54f;margin-bottom:8px;">Поверните телефон горизонтально</div>' +
+          '<div style="font-size:14px;color:#b0bec5;max-width:300px;line-height:1.4;margin-bottom:20px;">Эта мини-игра рассчитана на широкий экран — так будет гораздо удобнее!</div>' +
+          '<button id="mg-rotate-skip" style="padding:10px 18px;font-size:14px;font-weight:bold;background:#37474f;color:#fff;border:none;border-radius:6px;cursor:pointer;">Играть вертикально</button>';
+        document.body.appendChild(banner);
+        document.getElementById("mg-rotate-skip").onclick = () => {
+          this._dismissedRotate = true;
+          banner.remove();
+        };
+      }
+    } else if (banner) {
+      banner.remove();
+    }
   },
 
   _fitStage() {
@@ -37,10 +71,10 @@ const MG_UI = {
     const canvas = stage.querySelector("canvas");
     if (!canvas || !canvas.width || !canvas.height) return;
 
-    // Учитываем реальную ширину и высоту экрана смартфона (в том числе при повороте)
-    const maxW = Math.min(window.innerWidth, 960) - 44;
-    const maxH = window.innerHeight - 135; // место под заголовок, статус и подсказку
+    this._updateRotateBanner(canvas);
 
+    const maxW = Math.min(window.innerWidth, 960) - 36;
+    const maxH = window.innerHeight - 125;
     if (maxW <= 0 || maxH <= 0) return;
 
     const scale = Math.min(1, maxW / canvas.width, maxH / canvas.height);
@@ -51,6 +85,7 @@ const MG_UI = {
 
   open(title, onCloseCallback) {
     this.close(false);
+    this._dismissedRotate = false;
     document.getElementById("mg-title").textContent = title;
     document.getElementById("mg-status").textContent = "";
     document.getElementById("mg-hint").textContent = "";
@@ -58,16 +93,14 @@ const MG_UI = {
     stage.innerHTML = "";
     document.getElementById("minigame-modal").classList.remove("hidden");
 
-    // Автоматически подгоняем холст при появлении и при повороте телефона
     const fit = () => {
       this._fitStage();
-      setTimeout(() => this._fitStage(), 120); // доп. проверка после анимации поворота Android/iOS
+      setTimeout(() => this._fitStage(), 150);
     };
     this._resizeHandler = fit;
     window.addEventListener("resize", fit);
     window.addEventListener("orientationchange", fit);
 
-    // Наблюдатель: как только мини-игра добавит <canvas> в #mg-stage, сразу масштабируем его
     const observer = new MutationObserver(() => fit());
     observer.observe(stage, { childList: true });
     this._stageObserver = observer;
@@ -97,6 +130,9 @@ const MG_UI = {
   },
 
   close(hideModal = true) {
+    const banner = document.getElementById("mg-rotate-banner");
+    if (banner) banner.remove();
+
     if (this._resizeHandler) {
       window.removeEventListener("resize", this._resizeHandler);
       window.removeEventListener("orientationchange", this._resizeHandler);
