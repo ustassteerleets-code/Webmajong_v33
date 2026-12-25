@@ -45,15 +45,24 @@ class WebSoundManager {
   constructor() {
     this.sfxEnabled = true;
     this.musicEnabled = true;
-    this.sfxMap = {
-      click: "click.wav",
-      click_2_1: "match_2_1.wav",
-      error: "error.wav",
-      match: "match.wav",
-      match_1: "match_1.wav",
-      match_2: "match_2.wav",
+    //Здесь прописываются звуки в загрузку
+	this.sfxMap = {
+      click: "click_tap.wav",
+      click_0: "click_tap.wav",
+      click_1: "click_stile1.wav",
+      click_2: "click_stile2.wav",
+      click_3: "click_stile3.wav",
+      match_0: "click_match1.wav",
+      match_1: "click_match1.wav",
+      match_2: "click_match2.wav",
+      match_3: "click_match3.wav",
+      error: "click_error.wav",
       level_up: "level_up.wav",
-      timeout: "timeout.wav"
+      timeout: "timeout.wav",
+	  jump: "jump.wav",
+	  arkanoid_click: "arkanoid_click.wav",
+      arkanoid_brick: "arkanoid_brick.wav",
+	  arkanoid_wall: "arkanoid_wall.wav"
     };
 
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -154,46 +163,101 @@ class AssetLoader {
   constructor() {
     this.images = {};
     this.tileCache = {};
+    this.atlas2Loaded = false;
+    this.atlas2Loading = false;
+	this.atlas3Loaded = false;
+    this.atlas3Loading = false;
   }
 
-  _bakeTile(filename, img, dpr) {
-    if (!img || !filename.startsWith("tile_")) return;
-    const c = document.createElement("canvas");
-    c.width = Math.round(CONFIG.TILE_W * dpr);
-    c.height = Math.round(CONFIG.TILE_H * dpr);
-    const cctx = c.getContext("2d");
-    cctx.imageSmoothingEnabled = true;
-    cctx.imageSmoothingQuality = "high";
-    cctx.drawImage(img, 0, 0, c.width, c.height);
-    this.tileCache[filename] = c;
+  _sliceAtlas(atlasImg, suffix, dpr, onDone) {
+    const cols = 6;
+    const cellW = atlasImg.width / cols;
+    const cellH = atlasImg.height / 4;
+
+    CONFIG.TILE_TYPES.forEach((t, i) => {
+      const fn = suffix ? t[0].replace(".png", `${suffix}.png`) : t[0];
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+
+      const c = document.createElement("canvas");
+      c.width = Math.round(CONFIG.TILE_W * dpr);
+      c.height = Math.round(CONFIG.TILE_H * dpr);
+      const cctx = c.getContext("2d");
+      cctx.imageSmoothingEnabled = true;
+      cctx.imageSmoothingQuality = "high";
+      cctx.drawImage(
+        atlasImg,
+        col * cellW, row * cellH, cellW, cellH,
+        0, 0, c.width, c.height
+      );
+      this.tileCache[fn] = c;
+    });
+    if (onDone) onDone();
+  }
+
+  loadAtlas2(dpr, onReady) {
+    if (this.atlas2Loaded) {
+      if (onReady) onReady();
+      return;
+    }
+    if (this.atlas2Loading) return;
+    this.atlas2Loading = true;
+
+    const img = new Image();
+    img.src = CONFIG.IMAGES_DIR + "atlas_2.png";
+    img.onload = () => {
+      this._sliceAtlas(img, "_1", dpr, () => {
+        this.atlas2Loaded = true;
+        this.atlas2Loading = false;
+        if (onReady) onReady();
+      });
+    };
+    img.onerror = () => { this.atlas2Loading = false; };
   }
 
   preloadAll(dpr, onReady) {
     const files = ["Back.png", "Back_notimer.png", "tile_back.png", "timer_bg.png", "timer_fill.png"];
-    CONFIG.TILE_TYPES.forEach(t => {
-      files.push(t[0]);
-      files.push(t[0].replace(".png", "_1.png"));
-    });
-    let left = files.length;
+    let left = files.length + 1; // +1 это atlas_1.png
     const done = () => { if (--left <= 0 && onReady) onReady(); };
+
     files.forEach(fn => {
       const img = new Image();
       img.src = CONFIG.IMAGES_DIR + fn;
-      img.onload = () => {
-        this.images[fn] = img;
-        this._bakeTile(fn, img, dpr);
-        done();
-      };
-      img.onerror = () => {
-        this.images[fn] = null;
-        done();
-      };
+      img.onload = () => { this.images[fn] = img; done(); };
+      img.onerror = () => { this.images[fn] = null; done(); };
     });
+
+    const atlas1 = new Image();
+    atlas1.src = CONFIG.IMAGES_DIR + "atlas_1.png";
+    atlas1.onload = () => {
+      this._sliceAtlas(atlas1, "", dpr, done);
+    };
+    atlas1.onerror = done;
+  }
+  loadAtlas3(dpr, onReady) {
+    if (this.atlas3Loaded) {
+      if (onReady) onReady();
+      return;
+    }
+    if (this.atlas3Loading) return;
+    this.atlas3Loading = true;
+
+    const img = new Image();
+    img.src = CONFIG.IMAGES_DIR + "atlas_3.png";
+    img.onload = () => {
+      this._sliceAtlas(img, "_2", dpr, () => {
+        this.atlas3Loaded = true;
+        this.atlas3Loading = false;
+        if (onReady) onReady();
+      });
+    };
+    img.onerror = () => { this.atlas3Loading = false; };
   }
 
   get(filename) { return this.images[filename] || null; }
   getTile(filename) { return this.tileCache[filename] || this.images[filename] || null; }
 }
+
 
 function shuffleArray(arr) {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -395,7 +459,7 @@ class MahjongWebApp {
 
     this.logicalW = CONFIG.MARGIN * 2 + CONFIG.COLS * (CONFIG.TILE_W + CONFIG.GAP) - CONFIG.GAP + 8;
     this.logicalH = CONFIG.MARGIN * 2 + CONFIG.ROWS * (CONFIG.TILE_H + CONFIG.GAP) - CONFIG.GAP + 8;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.dpr = Math.max(window.devicePixelRatio || 1, 2);
 
     this.canvas.style.width = `${this.logicalW}px`;
     this.canvas.style.height = `${this.logicalH}px`;
@@ -456,7 +520,7 @@ class MahjongWebApp {
     this.fxCanvas.style.top = `${this.canvas.offsetTop}px`;
   }
 
-  _fitViewport() {
+    _fitViewport() {
     const wrap = document.getElementById("app-wrapper");
     const vw = document.documentElement.clientWidth || window.innerWidth;
     const vh = document.documentElement.clientHeight || window.innerHeight;
@@ -470,11 +534,9 @@ class MahjongWebApp {
     let targetH = 838;
 
     if (isMgOpen) {
-      // Масштаб под карточку мини-игры
       targetW = 920;
       targetH = 575;
     } else if (isMenuOpen && vw < 900) {
-      // На телефоне растягиваем главное меню на весь экран
       targetW = 460;
       targetH = 680;
     }
@@ -483,9 +545,26 @@ class MahjongWebApp {
     const scaleY = vh / targetH;
     const scale = Math.min(scaleX, scaleY, 1.35);
 
-    wrap.style.left = "50%";
-    wrap.style.top = "50%";
-    wrap.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(4)})`;
+    if (!isMgOpen && !isMenuOpen) {
+      // Для игрового поля маджонга убираем мыльный transform: scale
+      // и задаем точные размеры в пикселях, сохраняя сверхчеткий буфер canvas
+      wrap.style.transform = "translate(-50%, -50%)";
+      wrap.style.width = `${Math.round(992 * scale)}px`;
+      wrap.style.height = `${Math.round(838 * scale)}px`;
+
+      const cw = Math.round(this.logicalW * scale);
+      const ch = Math.round(this.logicalH * scale);
+      this.canvas.style.width = `${cw}px`;
+      this.canvas.style.height = `${ch}px`;
+      this.fxCanvas.style.width = `${cw}px`;
+      this.fxCanvas.style.height = `${ch}px`;
+      this._syncFxPosition();
+    } else {
+      // Для главного меню и мини-игр возвращаем базовый размер контейнера
+      wrap.style.width = "992px";
+      wrap.style.height = "838px";
+      wrap.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(4)})`;
+    }
   }
 
   _bindEvents() {
@@ -521,10 +600,16 @@ class MahjongWebApp {
 
     document.getElementById("btn-toggle-tiles").onclick = () => {
       this.sound.playSfx("click");
-      this.tileStyle = (this.tileStyle + 1) % 3;
-      const names = ["Стандартные", "Мультик", "Гранит"];
+      this.tileStyle = (this.tileStyle + 1) % 4;
+      const names = ["Стандартные", "Мультик", "Гранит", "Сталь"];
       document.getElementById("btn-toggle-tiles").textContent = "🀄 Фишки: " + names[this.tileStyle];
+      if (this.tileStyle === 2) {
+        this.assets.loadAtlas2(this.dpr, () => this.drawBoard());
+      } else if (this.tileStyle === 3) {
+        this.assets.loadAtlas3(this.dpr, () => this.drawBoard());
+      }
     };
+
 
     document.getElementById("btn-pause").onclick = () => {
       this.sound.playSfx("click");
@@ -680,6 +765,7 @@ class MahjongWebApp {
     this.board.generate(params.layers, params.numTypes);
     this._updateShuffleBtn();
     this._syncFxPosition();
+	this._fitViewport();
     this.drawBoard();
     this._startTimer();
   }
@@ -833,7 +919,7 @@ class MahjongWebApp {
               ctx.fillText("?", tx + tw / 2, ty + th / 2);
             }
           } else {
-            const imgName = this.tileStyle === 1 ? fn : (this.tileStyle === 2 ? fn.replace(".png", "_1.png") : null);
+            const imgName = this.tileStyle === 1 ? fn : (this.tileStyle === 2 ? fn.replace(".png", "_1.png") : (this.tileStyle === 3 ? fn.replace(".png", "_2.png") : null));
             const tileImg = imgName ? this.assets.getTile(imgName) : null;
             if (tileImg) {
               ctx.drawImage(tileImg, tx, ty, tw, th);
@@ -919,7 +1005,10 @@ class MahjongWebApp {
 
     const hadHint = Boolean(this.hintPair);
     this.hintPair = null;
-    this.sound.playSfx(this.tileStyle === 2 ? "click_2_1" : "click");
+    
+	//Звуки клика на фишку
+	this.sound.playSfx(`click_${this.tileStyle}`);
+
 
     const fogChanged = this.isFogLevel ? this._revealInFog(clickedPos) : false;
 
@@ -939,7 +1028,7 @@ class MahjongWebApp {
 
     const path = this.board.findPath(this.selected, clickedPos);
     if (path) {
-      const mSfx = this.tileStyle > 0 ? `match_${this.tileStyle}` : "match";
+      const mSfx = `match_${this.tileStyle}`;
       this.sound.playSfx(mSfx);
       this.animateMatch(this.selected, clickedPos, path, fogChanged);
     } else {

@@ -222,7 +222,6 @@ html, body {
   display: block;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
-  image-rendering: -webkit-optimize-contrast;
 }
 
 /* Модальные окна */

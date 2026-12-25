@@ -122,6 +122,9 @@ const MG_UI = {
     if (hideModal) {
       document.getElementById("minigame-modal").classList.add("hidden");
       document.getElementById("mg-stage").innerHTML = "";
+      if (window.app && window.app._fitViewport) {
+        window.app._fitViewport();
+      }
     }
   }
 };

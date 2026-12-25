@@ -57,7 +57,7 @@ window.WEB_MINIGAMES.push({
         playerY = groundTop;
         velY = jumpForce;
         jumpBufferUntil = 0;
-        sound.playSfx("click");
+        sound.playSfx("jump");
       }
     };
 
