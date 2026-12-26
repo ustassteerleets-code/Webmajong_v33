@@ -2,12 +2,13 @@ window.WEB_MINIGAMES.push({
   title: "Слияние",
   triggerAfterLevel: 10,
   launch(sound, onDone) {
-    const CW = 860, CH = 460;
-	const DPR = 2.5;
-    const BOX_W = 310, BOX_H = 385;
-    const BOX_X = Math.floor((CW - BOX_W) / 2);
-    const BOX_Y = 58;
-    const DANGER_Y = BOX_Y + 46;
+ const CW = 860, CH = 530;
+ const DPR = 2.5;
+ const BOX_W = 310, BOX_H = 455;
+ const BOX_X = Math.floor((CW - BOX_W) / 2);
+ const BOX_Y = 58;
+ const DANGER_Y = BOX_Y + 46;
+
 
     // 9 уровней слияния (от самого мелкого к гигантскому).
     // Если положить в tiles/ файл из поля img — возьмётся он, иначе вырежется из atlas_1.png
@@ -25,6 +26,7 @@ window.WEB_MINIGAMES.push({
 
     let score = 0;
     let balls = [];
+	let shards = [];
     let currentLevel = Math.floor(Math.random() * 3);
     let nextLevel = Math.floor(Math.random() * 3);
     let aimX = BOX_X + BOX_W / 2;
@@ -51,6 +53,7 @@ window.WEB_MINIGAMES.push({
       if (endOverlay) { endOverlay.remove(); endOverlay = null; }
       score = 0;
       balls = [];
+	  shards = [];
       currentLevel = Math.floor(Math.random() * 3);
       nextLevel = Math.floor(Math.random() * 3);
       aimX = BOX_X + BOX_W / 2;
@@ -156,6 +159,47 @@ window.WEB_MINIGAMES.push({
       aimX = Math.max(BOX_X + r + 4, Math.min(BOX_X + BOX_W - r - 4, mx));
     };
 
+    const spawnBallShatter = (x, y, lvl, angle) => {
+      const spr = sprites[lvl];
+      const info = BALL_TYPES[lvl];
+      const r = info.r;
+      const cols = 4, rows = 4;
+      const sw = (r * 2) / cols, sh = (r * 2) / rows;
+
+      for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < cols; col++) {
+          const lx = -r + (col + 0.5) * sw;
+          const ly = -r + (row + 0.5) * sh;
+          // Пропускаем углы квадрата за пределами круга
+          if (lx * lx + ly * ly > r * r * 1.05) continue;
+
+          const cos = Math.cos(angle), sin = Math.sin(angle);
+          const wx = x + lx * cos - ly * sin;
+          const wy = y + lx * sin + ly * cos;
+
+          shards.push({
+            x: wx,
+            y: wy,
+            w: sw,
+            h: sh,
+            sx: spr ? col * (spr.width / cols) : 0,
+            sy: spr ? row * (spr.height / rows) : 0,
+            sWidth: spr ? spr.width / cols : 0,
+            sHeight: spr ? spr.height / rows : 0,
+            img: spr,
+            color: info.color,
+            vx: lx * 4.5 + (Math.random() - 0.5) * 90,
+            vy: ly * 4.5 - 90 - Math.random() * 90,
+            angle,
+            vAngle: (Math.random() - 0.5) * 10,
+            life: 1.0,
+            decay: 0.75 + Math.random() * 0.25
+          });
+        }
+      }
+    };
+
+
     const dropBall = () => {
       if (closed || gameOver || !canDrop) return;
       const r = BALL_TYPES[currentLevel].r;
@@ -222,7 +266,35 @@ window.WEB_MINIGAMES.push({
             const distSq = dx * dx + dy * dy;
 
             if (distSq < minDist * minDist) {
-              // Слияние одинаковых уровней
+              // Схлопывание двух самых больших (9-х) шаров с разлётом осколков и +5 очками
+              if (a.level === b.level && a.level === BALL_TYPES.length - 1) {
+                const nx = (a.x + b.x) / 2;
+                const ny = (a.y + b.y) / 2;
+                spawnBallShatter(a.x, a.y, a.level, a.angle);
+                spawnBallShatter(b.x, b.y, b.level, b.angle);
+                balls.splice(j, 1);
+                balls.splice(i, 1);
+
+                // Лёгкая взрывная волна расталкивает соседние шары
+                balls.forEach(other => {
+                  const odx = other.x - nx, ody = other.y - ny;
+                  const odist = Math.hypot(odx, ody) || 1;
+                  if (odist < 180) {
+                    const push = (180 - odist) * 1.4;
+                    other.vx += (odx / odist) * push;
+                    other.vy += (ody / odist) * push - 60;
+                  }
+                });
+
+                score += 5;
+                sound.playSfx("level_up");
+                updateStatus();
+                i--;
+                break;
+              }
+
+
+			  // Слияние одинаковых уровней
               if (a.level === b.level && a.level < BALL_TYPES.length - 1) {
                 const newLvl = a.level + 1;
                 const nx = (a.x + b.x) / 2;
@@ -336,6 +408,20 @@ window.WEB_MINIGAMES.push({
 
       // Все шары в стакане
       balls.forEach(b => drawBall(b.x, b.y, b.level, b.angle));
+	  // Разлетающиеся осколки взорвавшихся гигантов
+      shards.forEach(s => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, s.life);
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.angle);
+        if (s.img) {
+          ctx.drawImage(s.img, s.sx, s.sy, s.sWidth, s.sHeight, -s.w / 2, -s.h / 2, s.w, s.h);
+        } else {
+          ctx.fillStyle = s.color;
+          ctx.fillRect(-s.w / 2, -s.h / 2, s.w, s.h);
+        }
+        ctx.restore();
+      });
 
       // Панель справа: следующий шар и шкала награды
       const panelX = BOX_X + BOX_W + 36;
@@ -382,7 +468,18 @@ window.WEB_MINIGAMES.push({
         }
       }
 
-      drawScene();
+      for (let i = shards.length - 1; i >= 0; i--) {
+        const s = shards[i];
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.vy += 680 * dt;
+        s.angle += s.vAngle * dt;
+        s.life -= s.decay * dt;
+        if (s.life <= 0 || s.y > CH + 40) shards.splice(i, 1);
+      }
+
+
+	  drawScene();
       rafId = requestAnimationFrame(loop);
     };
 
