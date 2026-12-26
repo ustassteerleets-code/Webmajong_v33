@@ -8,7 +8,8 @@ const CONFIG = {
   MAX_LEVELS: 20,
   MAX_MANUAL_SHUFFLES: 5,
   BASE_TYPES_COUNT: 12,
-  FOG_MAX_OPEN: 10,
+  //Сколько в тумане видно фишек
+  FOG_MAX_OPEN: 15,
   IMAGES_DIR: "tiles/",
   SOUNDS_DIR: "sounds/",
   MUSIC_DIR: "sounds/music/",
