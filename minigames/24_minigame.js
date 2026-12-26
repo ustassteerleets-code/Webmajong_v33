@@ -45,6 +45,56 @@ window.WEB_MINIGAMES.push({
       MG_UI.close(true);
       onDone(score >= 10, calcBonusSec());
     };
+    let endOverlay = null;
+
+    const restartGame = () => {
+      if (endOverlay) { endOverlay.remove(); endOverlay = null; }
+      score = 0;
+      balls = [];
+      currentLevel = Math.floor(Math.random() * 3);
+      nextLevel = Math.floor(Math.random() * 3);
+      aimX = BOX_X + BOX_W / 2;
+      canDrop = true;
+      dropCooldown = 0;
+      dangerTimer = 0;
+      gameOver = false;
+      updateStatus();
+      MG_UI.setHint("Двигайте курсор и кликайте, чтобы сбросить шар в стакан", "#80deea");
+    };
+
+    const showEndDialog = (bonus) => {
+      if (endOverlay) return;
+      const won = bonus > 0;
+      endOverlay = document.createElement("div");
+      endOverlay.style.cssText = "position:absolute;inset:0;background:rgba(10,16,22,0.82);display:flex;align-items:center;justify-content:center;z-index:20;border-radius:6px;";
+      endOverlay.innerHTML = `
+        <div style="background:#1c2833;border:2px solid ${won ? "#00e676" : "#ff5252"};border-radius:12px;padding:22px 28px;text-align:center;max-width:340px;box-shadow:0 10px 30px rgba(0,0,0,0.65);font-family:Arial,sans-serif;">
+          <h2 style="margin:0 0 10px;color:${won ? "#00e676" : "#ff5252"};font-size:22px;">
+            ${won ? "🎉 Отличный результат!" : "💥 Стакан заполнен!"}
+          </h2>
+          <p style="margin:0 0 18px;color:#eceff1;font-size:16px;line-height:1.5;">
+            Слияний выполнено: <b style="color:#ffd54f;">${score}</b><br>
+            Бонус времени: <b style="color:#00e676;">+${bonus} сек</b>
+          </p>
+          <div style="display:flex;gap:10px;justify-content:center;">
+            <button id="mg-merge-retry" style="padding:10px 16px;font-size:15px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;background:#0288d1;color:#fff;">🔄 Ещё раз</button>
+            <button id="mg-merge-ok" style="padding:10px 22px;font-size:15px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;background:#2e7d32;color:#fff;">ОК</button>
+          </div>
+        </div>
+      `;
+      stage.style.position = "relative";
+      stage.appendChild(endOverlay);
+
+      endOverlay.querySelector("#mg-merge-retry").onclick = () => {
+        sound.playSfx("click");
+        restartGame();
+      };
+      endOverlay.querySelector("#mg-merge-ok").onclick = () => {
+        sound.playSfx("click");
+        finish();
+      };
+    };
+
 
     const stage = MG_UI.open("Слияние фишек — Соединяйте одинаковые шары!", () => finish());
     MG_UI.onCleanup(() => { closed = true; cancelAnimationFrame(rafId); clearTimeout(endTimer); });
@@ -325,7 +375,7 @@ window.WEB_MINIGAMES.push({
             const bonus = calcBonusSec();
             sound.playSfx(bonus > 0 ? "level_up" : "timeout");
             MG_UI.setHint(`Стакан заполнен! Итог: ${score} слияний -> награда +${bonus} сек!`, bonus > 0 ? "#00e676" : "#ff5252");
-            endTimer = setTimeout(() => finish(), 2000);
+            showEndDialog(bonus);
           }
         } else {
           dangerTimer = 0;
