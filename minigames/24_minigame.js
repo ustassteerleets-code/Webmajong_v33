@@ -41,7 +41,8 @@ window.WEB_MINIGAMES.push({
     let flipVisual = 0;     // Анимация переворота банки на 180 градусов
     let flipSafeTimer = 0;  // Защита от ложного проигрыша во время падения шаров после кувырка
 	let gameMode = "jar"; // "jar" (банка) | "orbit" (гравитация в центре)
-    let allowSpin = true;
+    let ballSkin = "default";
+	let allowSpin = true;
 	const CORE_X = 315;
     const CORE_Y = Math.floor(CH / 2);
     const CORE_R = 20;
@@ -211,6 +212,22 @@ window.WEB_MINIGAMES.push({
     shakeBtn.style.cssText = `position:absolute;left:${BOX_X + BOX_W + 92}px;top:${BOX_Y + 308}px;padding:10px 14px;font-size:14px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;background:#ff8f00;color:#fff;box-shadow:0 3px 8px rgba(0,0,0,0.45);z-index:5;`;
     shakeBtn.textContent = `🫨 Встряхнуть (${shakesLeft})`;
     boardWrap.appendChild(shakeBtn);
+	
+    // ---> НАЧАЛО ВСТАВКИ
+    const skinBtn = document.createElement("button");
+    skinBtn.title = "Сменить стиль шаров";
+    skinBtn.style.cssText = `position:absolute;left:${BOX_X + BOX_W + 165}px;top:${BOX_Y + 210}px;width:38px;height:38px;padding:0;font-size:16px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;background:#5c6bc0;color:#fff;box-shadow:0 3px 8px rgba(0,0,0,0.45);z-index:5;display:flex;align-items:center;justify-content:center;`;
+    skinBtn.textContent = "👕";
+    boardWrap.appendChild(skinBtn);
+
+    skinBtn.onclick = () => {
+      if (closed) return;
+      sound.playSfx("click");
+      ballSkin = (ballSkin === "default") ? "cloth" : "default";
+      skinBtn.style.background = (ballSkin === "cloth") ? "#ec407a" : "#5c6bc0";
+    };
+    // ---> КОНЕЦ ВСТАВКИ
+
 
     shakeBtn.onclick = () => {
       if (closed || gameOver || shakesLeft <= 0 || balls.length === 0) return;
@@ -415,7 +432,6 @@ window.WEB_MINIGAMES.push({
       }
     };
 
-
     modeBtn.onclick = () => {
       if (closed) return;
       sound.playSfx("click");
@@ -433,7 +449,8 @@ window.WEB_MINIGAMES.push({
     // Готовим круглые спрайты из кастомных PNG или из atlas_1.png
     const sprites = new Array(BALL_TYPES.length).fill(null);
 	const orbitSprites = new Array(BALL_TYPES.length).fill(null);
-    const buildSprite = (idx, sourceImg, sx, sy, sw, sh) => {
+    const clothSprites = new Array(BALL_TYPES.length).fill(null);
+	const buildSprite = (idx, sourceImg, sx, sy, sw, sh) => {
       const c = document.createElement("canvas");
       c.width = Math.round(sw);
       c.height = Math.round(sh);
@@ -476,7 +493,24 @@ window.WEB_MINIGAMES.push({
         orbitSprites[idx] = c;
       });
     };
+	
 
+    // ---> НАЧАЛО ВСТАВКИ
+    const clothAtlasImg = new Image();
+    clothAtlasImg.src = "tiles/merge_atlas_cloth.png";
+    clothAtlasImg.onload = () => {
+      const cols = 3, rows = 3;
+      const cw = clothAtlasImg.width / cols, ch = clothAtlasImg.height / rows;
+      BALL_TYPES.forEach((b, idx) => {
+        const col = idx % cols, row = Math.floor(idx / cols);
+        const c = document.createElement("canvas");
+        c.width = Math.round(cw);
+        c.height = Math.round(ch);
+        c.getContext("2d").drawImage(clothAtlasImg, col * cw, row * ch, cw, ch, 0, 0, c.width, c.height);
+        clothSprites[idx] = c;
+      });
+    };
+    // ---> КОНЕЦ ВСТАВКИ
 
     BALL_TYPES.forEach((b, idx) => {
       const custom = new Image();
@@ -510,7 +544,7 @@ window.WEB_MINIGAMES.push({
 
     const spawnBallShatter = (x, y, lvl, angle) => {
       if (shards.length > 45) return;
-      const spr = (gameMode === "orbit" && orbitSprites[lvl]) ? orbitSprites[lvl] : sprites[lvl];
+      const spr = (ballSkin === "cloth" && clothSprites[lvl]) ? clothSprites[lvl] : ((gameMode === "orbit" && orbitSprites[lvl]) ? orbitSprites[lvl] : sprites[lvl]);
       const info = BALL_TYPES[lvl];
       const r = info.r;
       const cols = 4, rows = 4;
@@ -819,7 +853,7 @@ window.WEB_MINIGAMES.push({
     };
 
     const drawBall = (x, y, lvl, angle = 0, scale = 1, squash = 0, squashAng = 0) => {
-      const spr = (gameMode === "orbit" && orbitSprites[lvl]) ? orbitSprites[lvl] : sprites[lvl];
+      const spr = (ballSkin === "cloth" && clothSprites[lvl]) ? clothSprites[lvl] : ((gameMode === "orbit" && orbitSprites[lvl]) ? orbitSprites[lvl] : sprites[lvl]);
       const info = BALL_TYPES[lvl];
       ctx.save();
       ctx.translate(x, y);
