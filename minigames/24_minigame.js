@@ -41,7 +41,8 @@ window.WEB_MINIGAMES.push({
     let flipVisual = 0;     // Анимация переворота банки на 180 градусов
     let flipSafeTimer = 0;  // Защита от ложного проигрыша во время падения шаров после кувырка
 	let gameMode = "jar"; // "jar" (банка) | "orbit" (гравитация в центре)
-    const CORE_X = 315;
+    let allowSpin = true;
+	const CORE_X = 315;
     const CORE_Y = Math.floor(CH / 2);
     const CORE_R = 20;
     const ORBIT_LIMIT_R = 245;
@@ -187,6 +188,25 @@ window.WEB_MINIGAMES.push({
     modeBtn.style.cssText = `position:absolute;left:${BOX_X + BOX_W + 92}px;top:${BOX_Y + 260}px;padding:10px 14px;font-size:14px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;background:#7b1fa2;color:#fff;box-shadow:0 3px 8px rgba(0,0,0,0.45);z-index:5;`;
     modeBtn.textContent = "🪐 Режим: Орбита";
     boardWrap.appendChild(modeBtn);
+	const spinBtn = document.createElement("button");
+    spinBtn.title = "Включить / выключить вращение шаров";
+    spinBtn.style.cssText = `position:absolute;left:${BOX_X + BOX_W + 165}px;top:${BOX_Y + 155}px;width:38px;height:38px;padding:0;font-size:16px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;background:#00897b;color:#fff;box-shadow:0 3px 8px rgba(0,0,0,0.45);z-index:5;display:flex;align-items:center;justify-content:center;`;
+    spinBtn.textContent = "🔄";
+    boardWrap.appendChild(spinBtn);
+
+    spinBtn.onclick = () => {
+      if (closed) return;
+      sound.playSfx("click");
+      allowSpin = !allowSpin;
+      spinBtn.style.background = allowSpin ? "#00897b" : "#455a64";
+      spinBtn.textContent = allowSpin ? "🔄" : "🚫";
+      if (!allowSpin) {
+        balls.forEach(b => {
+          b.vAngle = 0;
+          b.angle = 0;
+        });
+      }
+    };
 	const shakeBtn = document.createElement("button");
     shakeBtn.style.cssText = `position:absolute;left:${BOX_X + BOX_W + 92}px;top:${BOX_Y + 308}px;padding:10px 14px;font-size:14px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;background:#ff8f00;color:#fff;box-shadow:0 3px 8px rgba(0,0,0,0.45);z-index:5;`;
     shakeBtn.textContent = `🫨 Встряхнуть (${shakesLeft})`;
@@ -640,15 +660,24 @@ window.WEB_MINIGAMES.push({
             b.x += b.vx * subDt;
             b.y += b.vy * subDt;
 
-            // Вращение вокруг своей оси: мелкие крутятся быстрее (~2.2 рад/с), гиганты — еле заметно (~0.15 рад/с)
-            const targetSpin = Math.max(0.15, 2.2 - b.level * 0.26);
-            b.vAngle += (targetSpin - b.vAngle) * 3.0 * subDt;
+            // Вращение вокруг своей оси
+            if (allowSpin) {
+              const targetSpin = Math.max(0.15, 2.2 - b.level * 0.26);
+              b.vAngle += (targetSpin - b.vAngle) * 3.0 * subDt;
+            } else {
+              b.vAngle = 0;
+            }
           }
 
-          const maxSpin = gameMode === "orbit" ? Math.max(0.2, 2.4 - b.level * 0.27) : 6;
-          if (gameMode === "jar") b.vAngle *= 0.96;
-          b.vAngle = Math.max(-maxSpin, Math.min(maxSpin, b.vAngle));
-          b.angle += b.vAngle * subDt;
+          if (allowSpin) {
+            const maxSpin = gameMode === "orbit" ? Math.max(0.2, 2.4 - b.level * 0.27) : 6;
+            if (gameMode === "jar") b.vAngle *= 0.96;
+            b.vAngle = Math.max(-maxSpin, Math.min(maxSpin, b.vAngle));
+            b.angle += b.vAngle * subDt;
+          } else {
+            b.vAngle = 0;
+            b.angle = 0;
+          }
 
           if (gameMode === "jar") {
             if (b.x - b.r < BOX_X) {
