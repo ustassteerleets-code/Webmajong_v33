@@ -18,7 +18,8 @@ const CONFIG = {
     1: ["bgm_1.mp3", "bgm_2.mp3"],
     2: ["bgm_2.mp3"],
     3: ["bgm_3.mp3"],
-    4: ["bgm_4.mp3"]
+    4: ["bgm_4.mp3"],
+	5: ["bgm_5.mp3", "bgm_5_1.mp3"] 
   },
   TILE_TYPES: [
     ["tile_1.png",  "🀄", "#B71C1C", "#FFEBEE"],
@@ -43,7 +44,8 @@ const CONFIG = {
     ["tile_20.png", "🔮", "#6A1B9A", "#F3E5F5"],
     ["tile_21.png", "🦉", "#4E342E", "#EFEBE9"],
     ["tile_22.png", "🎵", "#4527A0", "#EDE7F6"],
-    ["tile_23.png", "⚓", "#1565C0", "#E3F2FD"]
+    ["tile_23.png", "⚓", "#1565C0", "#E3F2FD"],
+	["tile_24.png", "!", "#1565C0", "#E3F2FD"]
     
   ]
 };
@@ -191,6 +193,8 @@ class AssetLoader {
     this.atlas3Loading = false;
 	this.atlas4Loaded = false;
     this.atlas4Loading = false;
+	this.atlas5Loaded = false;
+	this.atlas5Loading = false;
   }
 
   _sliceAtlas(atlasImg, suffix, dpr, onDone) {
@@ -296,6 +300,26 @@ class AssetLoader {
       });
     };
     img.onerror = () => { this.atlas4Loading = false; };
+  }
+
+    loadAtlas5(dpr, onReady) {
+    if (this.atlas5Loaded) {
+      if (onReady) onReady();
+      return;
+    }
+    if (this.atlas5Loading) return;
+    this.atlas5Loading = true;
+
+    const img = new Image();
+    img.src = CONFIG.IMAGES_DIR + "atlas_5.png";
+    img.onload = () => {
+      this._sliceAtlas(img, "_4", dpr, () => {
+        this.atlas5Loaded = true;
+        this.atlas5Loading = false;
+        if (onReady) onReady();
+      });
+    };
+    img.onerror = () => { this.atlas5Loading = false; };
   }
 
   get(filename) { return this.images[filename] || null; }
@@ -650,20 +674,21 @@ class MahjongWebApp {
 
     document.getElementById("btn-toggle-tiles").onclick = () => {
       this.sound.playSfx("click");
-      this.tileStyle = (this.tileStyle + 1) % 5;
-      const names = ["Стандартные", "Мультик", "Гранит", "Сталь", "Первобытный"];
+      this.tileStyle = (this.tileStyle + 1) % 6;
+      const names = ["Стандартные", "Мультик", "Гранит", "Сталь", "Первобытный", "Винтаж"];
       document.getElementById("btn-toggle-tiles").textContent = "🀄 Фишки: " + names[this.tileStyle];
       this.sound.setStyle(this.tileStyle);
-	  if (this.tileStyle === 2) {
+      this._updateMenuBg();
+      if (this.tileStyle === 2) {
         this.assets.loadAtlas2(this.dpr, () => this.drawBoard());
       } else if (this.tileStyle === 3) {
         this.assets.loadAtlas3(this.dpr, () => this.drawBoard());
       } else if (this.tileStyle === 4) {
         this.assets.loadAtlas4(this.dpr, () => this.drawBoard());
+      } else if (this.tileStyle === 5) {
+        this.assets.loadAtlas5(this.dpr, () => this.drawBoard());
       }
     };
-
-
 
     document.getElementById("btn-pause").onclick = () => {
       this.sound.playSfx("click");
@@ -928,7 +953,7 @@ class MahjongWebApp {
     const th = CONFIG.TILE_H;
     const [fn, , fgCol, bgCol] = CONFIG.TILE_TYPES[tileId];
 
-    const imgName = this.tileStyle === 1 ? fn : (this.tileStyle === 2 ? fn.replace(".png", "_1.png") : (this.tileStyle === 3 ? fn.replace(".png", "_2.png") : (this.tileStyle === 4 ? fn.replace(".png", "_3.png") : null)));
+    const imgName = this.tileStyle === 1 ? fn : (this.tileStyle === 2 ? fn.replace(".png", "_1.png") : (this.tileStyle === 3 ? fn.replace(".png", "_2.png") : (this.tileStyle === 4 ? fn.replace(".png", "_3.png") : (this.tileStyle === 5 ? fn.replace(".png", "_4.png") : null))));
     const tileImg = imgName ? this.assets.getTile(imgName) : null;
 
     // Разбиваем фишку на 3 колонки x 4 ряда = 12 осколков
@@ -1023,7 +1048,7 @@ class MahjongWebApp {
         const nx = x1 + (tw - nw) / 2;
         const ny = y1 + (th - nh) / 2 + 2;
 
-        const imgName = this.tileStyle === 1 ? fn : (this.tileStyle === 2 ? fn.replace(".png", "_1.png") : (this.tileStyle === 3 ? fn.replace(".png", "_2.png") : (this.tileStyle === 4 ? fn.replace(".png", "_3.png") : null)));
+        const imgName = this.tileStyle === 1 ? fn : (this.tileStyle === 2 ? fn.replace(".png", "_1.png") : (this.tileStyle === 3 ? fn.replace(".png", "_2.png") : (this.tileStyle === 4 ? fn.replace(".png", "_3.png") : (this.tileStyle === 5 ? fn.replace(".png", "_4.png") : null))));
         const tileImg = imgName ? this.assets.getTile(imgName) : null;
 
         if (tileImg) {
@@ -1141,7 +1166,7 @@ class MahjongWebApp {
               ctx.fillText("?", tx + tw / 2, ty + th / 2);
             }
           } else {
-            const imgName = this.tileStyle === 1 ? fn : (this.tileStyle === 2 ? fn.replace(".png", "_1.png") : (this.tileStyle === 3 ? fn.replace(".png", "_2.png") : (this.tileStyle === 4 ? fn.replace(".png", "_3.png") : null)));
+            const imgName = this.tileStyle === 1 ? fn : (this.tileStyle === 2 ? fn.replace(".png", "_1.png") : (this.tileStyle === 3 ? fn.replace(".png", "_2.png") : (this.tileStyle === 4 ? fn.replace(".png", "_3.png") : (this.tileStyle === 5 ? fn.replace(".png", "_4.png") : null))));
             const tileImg = imgName ? this.assets.getTile(imgName) : null;
             if (tileImg) {
               ctx.drawImage(tileImg, tx, ty, tw, th);

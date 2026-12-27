@@ -323,3 +323,27 @@ html, body {
     padding: 16px !important;
   }
 }
+#bonus-games-buttons {
+  display: grid !important;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  width: 100%;
+  max-width: 540px;
+  margin: 10px auto;
+}
+
+#bonus-games-buttons .menu-btn {
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Расширяем саму карточку модального окна под 2 колонки */
+#bonus-list-modal .modal-card {
+  max-width: 600px;
+  width: 92%;
+}

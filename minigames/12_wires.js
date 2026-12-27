@@ -4,7 +4,7 @@ window.WEB_MINIGAMES.push({
   launch(sound, onDone) {
     const SIZE = 4;
     const TOTAL = SIZE * SIZE;
-    const BONUS_SEC = 15;
+    const BONUS_SEC = 45;
     const TILE_PX = 82;
 
     // Список атласов 4x4 в папке tiles/ (выбирается случайный при старте)

@@ -33,6 +33,15 @@ window.WEB_MINIGAMES.push({
     let canDrop = true;
     let dropCooldown = 0;
     let dangerTimer = 0;
+	let shakesLeft = 5;
+    let shakeVisual = 0;
+	let gameMode = "jar"; // "jar" (банка) | "orbit" (гравитация в центре)
+    const CORE_X = Math.floor(CW / 2) - 45;
+    const CORE_Y = Math.floor(CH / 2);
+    const CORE_R = 20;
+    const ORBIT_LIMIT_R = 245;
+    const AIM_RING_R = 266;
+    let aimAngle = -Math.PI / 2;
     let gameOver = false;
     let closed = false, rafId = null, endTimer = null, lastTs = 0;
 
@@ -60,6 +69,12 @@ window.WEB_MINIGAMES.push({
       canDrop = true;
       dropCooldown = 0;
       dangerTimer = 0;
+	  shakesLeft = 5;
+      shakeVisual = 0;
+      shakeBtn.textContent = `🫨 Встряхнуть (${shakesLeft})`;
+      shakeBtn.style.background = "#ff8f00";
+      shakeBtn.style.cursor = "pointer";
+      shakeBtn.disabled = false;
       gameOver = false;
       updateStatus();
       MG_UI.setHint("Двигайте курсор и кликайте, чтобы сбросить шар в стакан", "#80deea");
@@ -109,6 +124,60 @@ window.WEB_MINIGAMES.push({
     canvas.height = Math.round(CH * DPR);
     canvas.style.cssText = `width:${CW}px;height:${CH}px;background:#162029;border:2px solid #37474f;border-radius:6px;cursor:pointer;touch-action:none;`;
     stage.appendChild(canvas);
+	const boardWrap = document.createElement("div");
+    boardWrap.style.cssText = "position:relative;display:inline-block;";
+    stage.removeChild(canvas);
+    boardWrap.appendChild(canvas);
+    stage.appendChild(boardWrap);
+
+    const modeBtn = document.createElement("button");
+    modeBtn.style.cssText = `position:absolute;left:${BOX_X + BOX_W + 32}px;top:${BOX_Y + 260}px;padding:10px 14px;font-size:14px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;background:#7b1fa2;color:#fff;box-shadow:0 3px 8px rgba(0,0,0,0.45);z-index:5;`;
+    modeBtn.textContent = "🪐 Режим: Орбита";
+    boardWrap.appendChild(modeBtn);
+	const shakeBtn = document.createElement("button");
+    shakeBtn.style.cssText = `position:absolute;left:${BOX_X + BOX_W + 32}px;top:${BOX_Y + 308}px;padding:10px 14px;font-size:14px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;background:#ff8f00;color:#fff;box-shadow:0 3px 8px rgba(0,0,0,0.45);z-index:5;`;
+    shakeBtn.textContent = `🫨 Встряхнуть (${shakesLeft})`;
+    boardWrap.appendChild(shakeBtn);
+
+    shakeBtn.onclick = () => {
+      if (closed || gameOver || shakesLeft <= 0 || balls.length === 0) return;
+      shakesLeft -= 1;
+      shakeVisual = 0.35;
+      shakeBtn.textContent = `🫨 Встряхнуть (${shakesLeft})`;
+      if (shakesLeft <= 0) {
+        shakeBtn.style.background = "#455a64";
+        shakeBtn.style.cursor = "default";
+        shakeBtn.disabled = true;
+      }
+
+      sound.playSfx("error");
+      balls.forEach(b => {
+        if (gameMode === "jar") {
+          b.vy -= 190 + Math.random() * 140;
+          b.vx += (Math.random() - 0.5) * 260;
+        } else {
+          // В режиме «Орбита» толкаем планеты от ядра и закручиваем по кругу
+          const dx = b.x - CORE_X;
+          const dy = b.y - CORE_Y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const rx = dx / dist, ry = dy / dist;
+          const tx = -ry, ty = rx;
+          b.vx += rx * (140 + Math.random() * 80) + tx * 160;
+          b.vy += ry * (140 + Math.random() * 80) + ty * 160;
+        }
+        b.vAngle += (Math.random() - 0.5) * 5;
+      });
+    };
+
+    modeBtn.onclick = () => {
+      if (closed) return;
+      sound.playSfx("click");
+      gameMode = (gameMode === "jar") ? "orbit" : "jar";
+      modeBtn.textContent = (gameMode === "jar") ? "🪐 Режим: Орбита" : "🫙 Режим: Банка";
+      modeBtn.style.background = (gameMode === "jar") ? "#7b1fa2" : "#0288d1";
+      restartGame();
+    };
+
     const ctx = canvas.getContext("2d");
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.imageSmoothingEnabled = true;
@@ -116,6 +185,7 @@ window.WEB_MINIGAMES.push({
 
     // Готовим круглые спрайты из кастомных PNG или из atlas_1.png
     const sprites = new Array(BALL_TYPES.length).fill(null);
+	const orbitSprites = new Array(BALL_TYPES.length).fill(null);
     const buildSprite = (idx, sourceImg, sx, sy, sw, sh) => {
       const c = document.createElement("canvas");
       c.width = Math.round(sw);
@@ -129,6 +199,10 @@ window.WEB_MINIGAMES.push({
     let bgLoaded = false;
     bgImg.src = "tiles/merge_bg.png";
     bgImg.onload = () => { bgLoaded = true; };
+	const orbitBgImg = new Image();
+    let orbitBgLoaded = false;
+    orbitBgImg.src = "tiles/merge_orbit_bg.png";
+    orbitBgImg.onload = () => { orbitBgLoaded = true; };
 	const atlasImg = new Image();
     atlasImg.src = "tiles/merge_atlas.png";
     atlasImg.onload = () => {
@@ -141,6 +215,21 @@ window.WEB_MINIGAMES.push({
         }
       });
     };
+	const orbitAtlasImg = new Image();
+    orbitAtlasImg.src = "tiles/merge_atlas_lune.png";
+    orbitAtlasImg.onload = () => {
+      const cols = 3, rows = 3;
+      const cw = orbitAtlasImg.width / cols, ch = orbitAtlasImg.height / rows;
+      BALL_TYPES.forEach((b, idx) => {
+        const col = idx % cols, row = Math.floor(idx / cols);
+        const c = document.createElement("canvas");
+        c.width = Math.round(cw);
+        c.height = Math.round(ch);
+        c.getContext("2d").drawImage(orbitAtlasImg, col * cw, row * ch, cw, ch, 0, 0, c.width, c.height);
+        orbitSprites[idx] = c;
+      });
+    };
+
 
     BALL_TYPES.forEach((b, idx) => {
       const custom = new Image();
@@ -152,69 +241,53 @@ window.WEB_MINIGAMES.push({
       MG_UI.setStatus(`Слияний: ${score} | Награда: +${bonus} с`, "#ffd54f");
     };
 
-    const clampAim = (clientX) => {
+    const clampAim = (clientX, clientY) => {
       const rect = canvas.getBoundingClientRect();
       const mx = (clientX - rect.left) * (CW / rect.width);
-      const r = BALL_TYPES[currentLevel].r;
-      aimX = Math.max(BOX_X + r + 4, Math.min(BOX_X + BOX_W - r - 4, mx));
-    };
-
-    const spawnBallShatter = (x, y, lvl, angle) => {
-      const spr = sprites[lvl];
-      const info = BALL_TYPES[lvl];
-      const r = info.r;
-      const cols = 4, rows = 4;
-      const sw = (r * 2) / cols, sh = (r * 2) / rows;
-
-      for (let row = 0; row < rows; row++) {
-        for (let col = 0; col < cols; col++) {
-          const lx = -r + (col + 0.5) * sw;
-          const ly = -r + (row + 0.5) * sh;
-          // Пропускаем углы квадрата за пределами круга
-          if (lx * lx + ly * ly > r * r * 1.05) continue;
-
-          const cos = Math.cos(angle), sin = Math.sin(angle);
-          const wx = x + lx * cos - ly * sin;
-          const wy = y + lx * sin + ly * cos;
-
-          shards.push({
-            x: wx,
-            y: wy,
-            w: sw,
-            h: sh,
-            sx: spr ? col * (spr.width / cols) : 0,
-            sy: spr ? row * (spr.height / rows) : 0,
-            sWidth: spr ? spr.width / cols : 0,
-            sHeight: spr ? spr.height / rows : 0,
-            img: spr,
-            color: info.color,
-            vx: lx * 4.5 + (Math.random() - 0.5) * 90,
-            vy: ly * 4.5 - 90 - Math.random() * 90,
-            angle,
-            vAngle: (Math.random() - 0.5) * 10,
-            life: 1.0,
-            decay: 0.75 + Math.random() * 0.25
-          });
-        }
+      const my = (clientY - rect.top) * (CH / rect.height);
+      if (gameMode === "jar") {
+        const r = BALL_TYPES[currentLevel].r;
+        aimX = Math.max(BOX_X + r + 4, Math.min(BOX_X + BOX_W - r - 4, mx));
+      } else {
+        aimAngle = Math.atan2(my - CORE_Y, mx - CORE_X);
       }
     };
-
 
     const dropBall = () => {
       if (closed || gameOver || !canDrop) return;
       const r = BALL_TYPES[currentLevel].r;
-      const safeX = Math.max(BOX_X + r + 4, Math.min(BOX_X + BOX_W - r - 4, aimX));
-      balls.push({
-        x: safeX,
-        y: BOX_Y - 12,
-        vx: (Math.random() - 0.5) * 8,
-        vy: 60,
-		angle: 0,
-        vAngle: (Math.random() - 0.5) * 1.5,
-        level: currentLevel,
-        r,
-        bornAt: performance.now()
-      });
+
+      if (gameMode === "jar") {
+        const safeX = Math.max(BOX_X + r + 4, Math.min(BOX_X + BOX_W - r - 4, aimX));
+        balls.push({
+          x: safeX,
+          y: BOX_Y - 12,
+          vx: (Math.random() - 0.5) * 8,
+          vy: 60,
+          angle: 0,
+          vAngle: (Math.random() - 0.5) * 1.5,
+          level: currentLevel,
+          r,
+          bornAt: performance.now()
+        });
+      } else {
+        // Выстрел с орбиты к центру ядра
+        const sx = CORE_X + Math.cos(aimAngle) * AIM_RING_R;
+        const sy = CORE_Y + Math.sin(aimAngle) * AIM_RING_R;
+        const launchSpeed = 340;
+        balls.push({
+          x: sx,
+          y: sy,
+          vx: -Math.cos(aimAngle) * launchSpeed,
+          vy: -Math.sin(aimAngle) * launchSpeed,
+          angle: 0,
+          vAngle: (Math.random() - 0.5) * 2,
+          level: currentLevel,
+          r,
+          bornAt: performance.now()
+        });
+      }
+
       sound.playSfx("click");
       canDrop = false;
       dropCooldown = 0.42;
@@ -222,12 +295,14 @@ window.WEB_MINIGAMES.push({
       nextLevel = Math.floor(Math.random() * 4);
     };
 
-    canvas.addEventListener("pointermove", (e) => clampAim(e.clientX));
+    canvas.addEventListener("pointermove", (e) => clampAim(e.clientX, e.clientY));
     canvas.addEventListener("pointerdown", (e) => {
-      clampAim(e.clientX);
+      clampAim(e.clientX, e.clientY);
       dropBall();
     });
 
+
+    
     const stepPhysics = (dt, now) => {
       const subSteps = 4;
       const subDt = dt / subSteps;
@@ -236,22 +311,72 @@ window.WEB_MINIGAMES.push({
       for (let step = 0; step < subSteps; step++) {
         for (let i = 0; i < balls.length; i++) {
           const b = balls[i];
-          b.vy += gravity * subDt;
-          b.x += b.vx * subDt;
-          b.y += b.vy * subDt;
-          b.vAngle *= 0.96;
-          b.vAngle = Math.max(-6, Math.min(6, b.vAngle));
+          if (gameMode === "jar") {
+            b.vy += gravity * subDt;
+            b.x += b.vx * subDt;
+            b.y += b.vy * subDt;
+          } else {
+            const dx = CORE_X - b.x;
+            const dy = CORE_Y - b.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            const rx = -dx / dist; // Вектор от центра наружу (X)
+            const ry = -dy / dist; // Вектор от центра наружу (Y)
+            const tx = -ry;        // Вектор вращения по орбите (X)
+            const ty = rx;         // Вектор вращения по орбите (Y)
+
+            // Чем больше фрукт (level 0..8), тем сильнее он тянется к ядру (от 220 до 950)
+            const pull = 220 + b.level * 90;
+            b.vx -= rx * pull * subDt;
+            b.vy -= ry * pull * subDt;
+
+            // Невидимый барьер для мелких фруктов (не пускает их вплотную к ядру)
+            const minOrbitDist = CORE_R + b.r + Math.max(0, (5 - b.level) * 14);
+            if (dist < minOrbitDist) {
+              b.x = CORE_X + rx * minOrbitDist;
+              b.y = CORE_Y + ry * minOrbitDist;
+              const vn = b.vx * rx + b.vy * ry;
+              if (vn < 0) {
+                b.vx -= 1.15 * vn * rx;
+                b.vy -= 1.15 * vn * ry;
+              }
+            }
+
+            // Орбитальное вращение: мелкие крутятся умеренно (85), большие — совсем медленно (8)
+            const targetOrbitSpeed = Math.max(8, 85 - b.level * 9.5);
+            const curTangent = b.vx * tx + b.vy * ty;
+            const diffTangent = targetOrbitSpeed - curTangent;
+            b.vx += tx * diffTangent * 2.5 * subDt;
+            b.vy += ty * diffTangent * 2.5 * subDt;
+
+            // Гасим лишние радиальные скачки, сохраняя плавный полёт по кругу
+            const curRadial = b.vx * rx + b.vy * ry;
+            b.vx -= rx * curRadial * 0.6 * subDt;
+            b.vy -= ry * curRadial * 0.6 * subDt;
+
+            b.x += b.vx * subDt;
+            b.y += b.vy * subDt;
+
+            // Вращение вокруг своей оси: мелкие крутятся быстрее (~2.2 рад/с), гиганты — еле заметно (~0.15 рад/с)
+            const targetSpin = Math.max(0.15, 2.2 - b.level * 0.26);
+            b.vAngle += (targetSpin - b.vAngle) * 3.0 * subDt;
+          }
+
+          const maxSpin = gameMode === "orbit" ? Math.max(0.2, 2.4 - b.level * 0.27) : 6;
+          if (gameMode === "jar") b.vAngle *= 0.96;
+          b.vAngle = Math.max(-maxSpin, Math.min(maxSpin, b.vAngle));
           b.angle += b.vAngle * subDt;
 
-          // Стенки и дно стакана
-          if (b.x - b.r < BOX_X) { b.x = BOX_X + b.r; b.vx = -b.vx * 0.35; b.vAngle = -b.vy / b.r; }
-          if (b.x + b.r > BOX_X + BOX_W) { b.x = BOX_X + BOX_W - b.r; b.vx = -b.vx * 0.35; b.vAngle = b.vy / b.r; }
-          if (b.y + b.r > BOX_Y + BOX_H) {
-            b.y = BOX_Y + BOX_H - b.r;
-            b.vy = -b.vy * 0.25;
-            b.vx *= 0.88;
-            b.vAngle = b.vx / b.r;
+          if (gameMode === "jar") {
+            if (b.x - b.r < BOX_X) { b.x = BOX_X + b.r; b.vx = -b.vx * 0.35; b.vAngle = -b.vy / b.r; }
+            if (b.x + b.r > BOX_X + BOX_W) { b.x = BOX_X + BOX_W - b.r; b.vx = -b.vx * 0.35; b.vAngle = b.vy / b.r; }
+            if (b.y + b.r > BOX_Y + BOX_H) {
+              b.y = BOX_Y + BOX_H - b.r;
+              b.vy = -b.vy * 0.25;
+              b.vx *= 0.88;
+              b.vAngle = b.vx / b.r;
+            }
           }
+
 
         }
 
@@ -338,8 +463,10 @@ window.WEB_MINIGAMES.push({
                 b.vy += imp * ny;
 				const tangentVel = -rvx * ny + rvy * nx;
                 if (Math.abs(tangentVel) > 15) {
-                  a.vAngle += (tangentVel * 0.12) / a.r;
-                  b.vAngle -= (tangentVel * 0.12) / b.r;
+                  const heavyA = 1 + a.level * 0.8;
+                  const heavyB = 1 + b.level * 0.8;
+                  a.vAngle += (tangentVel * 0.12) / (a.r * heavyA);
+                  b.vAngle -= (tangentVel * 0.12) / (b.r * heavyB);
                 }
               }
             }
@@ -349,7 +476,7 @@ window.WEB_MINIGAMES.push({
     };
 
     const drawBall = (x, y, lvl, angle = 0) => {
-      const spr = sprites[lvl];
+      const spr = (gameMode === "orbit" && orbitSprites[lvl]) ? orbitSprites[lvl] : sprites[lvl];
       const info = BALL_TYPES[lvl];
       ctx.save();
       ctx.translate(x, y);
@@ -375,7 +502,18 @@ window.WEB_MINIGAMES.push({
 
 
     const drawScene = () => {
-      if (bgLoaded) {
+	  ctx.save();
+      if (shakeVisual > 0) {
+        ctx.translate((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 10);
+      }
+      if (gameMode === "orbit") {
+        if (orbitBgLoaded) {
+          ctx.drawImage(orbitBgImg, 0, 0, CW, CH);
+        } else {
+          ctx.fillStyle = "#0d1224";
+          ctx.fillRect(0, 0, CW, CH);
+        }
+      } else if (bgLoaded) {
         ctx.drawImage(bgImg, 0, 0, CW, CH);
       } else {
         ctx.fillStyle = "#162029";
@@ -383,27 +521,59 @@ window.WEB_MINIGAMES.push({
       }
 
       
-      // Красная линия переполнения
-      ctx.strokeStyle = dangerTimer > 0 ? "#ff5252" : "rgba(255, 82, 82, 0.45)";
-      ctx.lineWidth = 2;
-      ctx.setLineDash([7, 5]);
-      ctx.beginPath();
-      ctx.moveTo(BOX_X, DANGER_Y);
-      ctx.lineTo(BOX_X + BOX_W, DANGER_Y);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Прицельный шар и линия сброса
-      if (!gameOver && canDrop) {
-        const curR = BALL_TYPES[currentLevel].r;
-        const dropX = Math.max(BOX_X + curR + 4, Math.min(BOX_X + BOX_W - curR - 4, aimX));
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
-        ctx.lineWidth = 1.5;
+      if (gameMode === "jar") {
+        // Красная линия переполнения в банке
+        ctx.strokeStyle = dangerTimer > 0 ? "#ff5252" : "rgba(255, 82, 82, 0.45)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([7, 5]);
         ctx.beginPath();
-        ctx.moveTo(dropX, BOX_Y - 12);
-        ctx.lineTo(dropX, BOX_Y + BOX_H);
+        ctx.moveTo(BOX_X, DANGER_Y);
+        ctx.lineTo(BOX_X + BOX_W, DANGER_Y);
         ctx.stroke();
-        drawBall(dropX, BOX_Y - 14, currentLevel);
+        ctx.setLineDash([]);
+
+        if (!gameOver && canDrop) {
+          const curR = BALL_TYPES[currentLevel].r;
+          const dropX = Math.max(BOX_X + curR + 4, Math.min(BOX_X + BOX_W - curR - 4, aimX));
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(dropX, BOX_Y - 12);
+          ctx.lineTo(dropX, BOX_Y + BOX_H);
+          ctx.stroke();
+          drawBall(dropX, BOX_Y - 14, currentLevel);
+        }
+      } else {
+        // Красный круг границы орбиты
+        ctx.strokeStyle = dangerTimer > 0 ? "#ff5252" : "rgba(255, 82, 82, 0.45)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.arc(CORE_X, CORE_Y, ORBIT_LIMIT_R, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Гравитационное ядро в центре
+        ctx.fillStyle = "#ffd54f";
+        ctx.beginPath();
+        ctx.arc(CORE_X, CORE_Y, CORE_R, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#ff8f00";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Прицельный фрукт на внешней орбите и луч к центру
+        if (!gameOver && canDrop) {
+          const sx = CORE_X + Math.cos(aimAngle) * AIM_RING_R;
+          const sy = CORE_Y + Math.sin(aimAngle) * AIM_RING_R;
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(CORE_X, CORE_Y);
+          ctx.stroke();
+          drawBall(sx, sy, currentLevel);
+        }
       }
 
       // Все шары в стакане
@@ -438,6 +608,7 @@ window.WEB_MINIGAMES.push({
       ctx.fillStyle = "#78909c";
       ctx.font = "13px Arial";
       ctx.fillText("10 очков = +2 сек", panelX, BOX_Y + 240);
+	  ctx.restore();
     };
 
     const loop = (now) => {
@@ -446,6 +617,7 @@ window.WEB_MINIGAMES.push({
       lastTs = now;
 
       if (!gameOver) {
+		if (shakeVisual > 0) shakeVisual = Math.max(0, shakeVisual - dt);
         if (!canDrop) {
           dropCooldown -= dt;
           if (dropCooldown <= 0) canDrop = true;
@@ -453,7 +625,12 @@ window.WEB_MINIGAMES.push({
         stepPhysics(dt, now);
 
         // Проверка переполнения стакана (если шар лежит выше красной линии дольше 1.5 сек)
-        const overflowing = balls.some(b => (now - b.bornAt > 900) && (b.y - b.r < DANGER_Y));
+        const overflowing = balls.some(b => {
+          if (now - b.bornAt <= 1100) return false;
+          if (gameMode === "jar") return (b.y - b.r < DANGER_Y);
+          return (Math.hypot(b.x - CORE_X, b.y - CORE_Y) + b.r > ORBIT_LIMIT_R);
+        });
+
         if (overflowing) {
           dangerTimer += dt;
           if (dangerTimer >= 1.5) {
