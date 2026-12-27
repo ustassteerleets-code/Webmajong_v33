@@ -665,6 +665,14 @@ class MahjongWebApp {
       this.sound.startMusic();
       this._openBonusListModal();
     };
+	const mjLbBtn = document.getElementById("btn-mahjong-lb");
+    if (mjLbBtn) {
+      mjLbBtn.onclick = () => {
+        this.sound.playSfx("click");
+        this.openMahjongLeaderboard();
+      };
+    }
+
 
     document.getElementById("btn-toggle-timer").onclick = () => {
       this.sound.playSfx("click");
@@ -813,6 +821,152 @@ class MahjongWebApp {
     };
     document.getElementById("app-wrapper").appendChild(m);
   }
+  _getLbUrl() {
+    return "https://" + "majongbestlist-default-rtdb.europe-west1.firebasedatabase.app/mahjong_records";
+  }
+
+  _getPlayerId() {
+    let id = localStorage.getItem("mg_merge_uid");
+    if (!id) {
+      id = "u_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      localStorage.setItem("mg_merge_uid", id);
+    }
+    return id;
+  }
+
+  async fetchMahjongLeaderboard() {
+    const mode = this.unlimitedTime ? "untimed" : "timed";
+    try {
+      const res = await fetch(`${this._getLbUrl()}/${mode}.json`);
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      const list = data ? Object.values(data) : [];
+      localStorage.setItem(`mg_mahjong_cache_${mode}`, JSON.stringify(list));
+      return list.sort((a, b) => b.score - a.score).slice(0, 10);
+    } catch (e) {
+      const cached = JSON.parse(localStorage.getItem(`mg_mahjong_cache_${mode}`) || "[]");
+      return cached.sort((a, b) => b.score - a.score).slice(0, 10);
+    }
+  }
+
+  async submitMahjongScore(name, newScore, reachedLevel) {
+    if (newScore <= 0) return;
+    const mode = this.unlimitedTime ? "untimed" : "timed";
+    const uid = this._getPlayerId();
+    const cleanName = name.trim().slice(0, 16) || "Игрок";
+    localStorage.setItem("mg_merge_uname", cleanName);
+
+    try {
+      const checkRes = await fetch(`${this._getLbUrl()}/${mode}/${uid}.json`);
+      const prev = checkRes.ok ? await checkRes.json() : null;
+      const bestScore = prev ? Math.max(prev.score || 0, newScore) : newScore;
+      const bestLevel = prev ? Math.max(prev.level || 1, reachedLevel) : reachedLevel;
+
+      await fetch(`${this._getLbUrl()}/${mode}/${uid}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          uid,
+          name: cleanName,
+          score: bestScore,
+          level: bestLevel,
+          date: new Date().toLocaleDateString("ru-RU")
+        })
+      });
+    } catch (e) {}
+  }
+
+  _renderMahjongLbRows(list) {
+    if (!list || list.length === 0) {
+      return `<div style="color:#90a4ae;padding:10px 0;font-size:14px;">Пока нет рекордов. Будьте первым!</div>`;
+    }
+    const myUid = this._getPlayerId();
+    return list.map((item, idx) => {
+      const medal = idx === 0 ? "🥇" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : `${idx + 1}.`));
+      const isMe = item.uid === myUid;
+      return `<div style="display:flex;justify-content:space-between;padding:5px 8px;margin:3px 0;border-radius:5px;background:${isMe ? "rgba(0,230,118,0.16)" : "rgba(255,255,255,0.05)"};color:${isMe ? "#00e676" : "#eceff1"};font-size:13px;">
+        <span><b>${medal}</b> ${item.name} <small style="color:#80deea;">(ур.${item.level || 1})</small></span>
+        <span><b>${item.score}</b> <small style="color:#90a4ae;">(${item.date || ""})</small></span>
+      </div>`;
+    }).join("");
+  }
+
+  async openMahjongLeaderboard() {
+    const modeTitle = this.unlimitedTime ? "♾️ Без таймера" : "⏱ На время";
+    const m = document.createElement("div");
+    m.className = "modal";
+    m.innerHTML = `<div class="modal-card" style="width:370px;">
+      <h2 style="color:#ffd54f;margin-bottom:8px;">🏆 Топ-10 (${modeTitle})</h2>
+      <div id="mj-lb-rows" style="width:100%;max-height:240px;overflow-y:auto;margin-bottom:10px;text-align:left;">Загрузка рекордов...</div>
+      <button class="menu-btn btn-blue">Закрыть</button>
+    </div>`;
+    m.querySelector("button").onclick = () => {
+      this.sound.playSfx("click");
+      m.remove();
+    };
+    document.getElementById("app-wrapper").appendChild(m);
+
+    const list = await this.fetchMahjongLeaderboard();
+    const box = m.querySelector("#mj-lb-rows");
+    if (box) box.innerHTML = this._renderMahjongLbRows(list);
+  }
+
+  async showEndGameWithLeaderboard(title, text, reachedLevel, onOk) {
+    const modeTitle = this.unlimitedTime ? "♾️ Без таймера" : "⏱ На время";
+    const savedName = localStorage.getItem("mg_merge_uname") || "";
+    const finalScore = this.score;
+
+    const m = document.createElement("div");
+    m.className = "modal";
+    m.innerHTML = `<div class="modal-card" style="width:380px;">
+      <h2>${title}</h2>
+      <p style="white-space:pre-line;text-align:center;line-height:1.4;margin:4px 0 8px;">${text}</p>
+      ${finalScore > 0 ? `
+      <div style="display:flex;gap:6px;justify-content:center;width:100%;margin-bottom:8px;">
+        <input id="mj-player-name" type="text" maxlength="16" placeholder="Ваше имя..." value="${savedName}"
+          style="padding:7px 10px;border-radius:6px;border:1px solid #607d8b;background:#263238;color:#fff;font-size:14px;width:165px;">
+        <button id="mj-save-score" style="padding:7px 12px;font-size:13px;font-weight:bold;border:none;border-radius:6px;cursor:pointer;background:#ffb300;color:#111;">💾 Записать</button>
+      </div>` : ""}
+      <div style="width:100%;text-align:left;background:#131c24;border-radius:8px;padding:8px 10px;margin-bottom:10px;">
+        <div style="font-size:12px;color:#ffd54f;font-weight:bold;margin-bottom:4px;">🏆 Лучшие (${modeTitle}):</div>
+        <div id="mj-end-lb" style="max-height:145px;overflow-y:auto;font-size:13px;color:#90a4ae;">Загрузка...</div>
+      </div>
+      <button id="mj-end-ok" class="menu-btn btn-green">ОК</button>
+    </div>`;
+    document.getElementById("app-wrapper").appendChild(m);
+
+    const lbBox = m.querySelector("#mj-end-lb");
+    const refresh = async () => {
+      const list = await this.fetchMahjongLeaderboard();
+      if (lbBox) lbBox.innerHTML = this._renderMahjongLbRows(list);
+    };
+
+    if (finalScore > 0 && savedName) {
+      await this.submitMahjongScore(savedName, finalScore, reachedLevel);
+    }
+    refresh();
+
+    const saveBtn = m.querySelector("#mj-save-score");
+    const nameInp = m.querySelector("#mj-player-name");
+    if (saveBtn && nameInp) {
+      saveBtn.onclick = async () => {
+        const val = nameInp.value.trim();
+        if (!val) { nameInp.focus(); return; }
+        this.sound.playSfx("click");
+        saveBtn.textContent = "⏳...";
+        await this.submitMahjongScore(val, finalScore, reachedLevel);
+        saveBtn.textContent = "✅ Сохранено";
+        refresh();
+      };
+    }
+
+    m.querySelector("#mj-end-ok").onclick = () => {
+      this.sound.playSfx("click");
+      m.remove();
+      if (onOk) onOk();
+    };
+  }
+
 
   _openBonusListModal() {
     const listBox = document.getElementById("bonus-games-buttons");
@@ -888,10 +1042,15 @@ class MahjongWebApp {
         this.gameOver = true;
         clearInterval(this.timerInterval);
         this.sound.playSfx("timeout");
-        this.showModal("Время вышло!", `Уровень ${this.level} не пройден.\nИтоговый счёт: ${this.score}`, () => {
-          this.sessionTimeBonus = 0;
-          this.showMainMenu();
-        });
+        this.showEndGameWithLeaderboard(
+       "Время вышло!",
+       `Уровень ${this.level} не пройден.\nИтоговый счёт: ${this.score}`,
+       this.level,
+       () => {
+         this.sessionTimeBonus = 0;
+         this.showMainMenu();
+       }
+     );
       }
     }, 1000);
   }
