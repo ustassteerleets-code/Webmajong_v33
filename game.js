@@ -67,6 +67,8 @@ class WebSoundManager {
       match_3: "click_match3.wav",
 	  click_4: "click_stile4.wav",
       match_4: "click_match4.wav",
+	  match_5: "click_match5.wav",
+	  click_5: "click_stile5.wav",
       error: "click_error.wav",
       level_up: "level_up.wav",
       timeout: "timeout.wav",
@@ -769,11 +771,10 @@ class MahjongWebApp {
 
   _updateMenuBg() {
     const menu = document.getElementById("menu-screen");
-    const bgFile = this.unlimitedTime ? "Back_notimer.png" : "back.png";
-    const img = this.assets.get(bgFile) || this.assets.get("back.png");
+    const bgFile = this.unlimitedTime ? "Back_notimer.png" : "Back.png";
+    const img = this.assets.get(bgFile) || this.assets.get("Back.png");
     menu.style.backgroundImage = img ? `url("${CONFIG.IMAGES_DIR}${img.src.split("/").pop()}")` : "none";
   }
-
 
   _updateTimerTextures() {
     const wrap = document.getElementById("timer-bar-wrap");
