@@ -406,6 +406,46 @@ window.WEB_MINIGAMES.push({
       }
     };
 
+    const spawnBallShatter = (x, y, lvl, angle) => {
+      if (shards.length > 45) return;
+      const spr = (gameMode === "orbit" && orbitSprites[lvl]) ? orbitSprites[lvl] : sprites[lvl];
+      const info = BALL_TYPES[lvl];
+      const r = info.r;
+      const cols = 4, rows = 4;
+      const sw = (r * 2) / cols, sh = (r * 2) / rows;
+
+      for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < cols; col++) {
+          const lx = -r + (col + 0.5) * sw;
+          const ly = -r + (row + 0.5) * sh;
+          if (lx * lx + ly * ly > r * r * 1.05) continue;
+
+          const cos = Math.cos(angle), sin = Math.sin(angle);
+          const wx = x + lx * cos - ly * sin;
+          const wy = y + lx * sin + ly * cos;
+
+          shards.push({
+            x: wx,
+            y: wy,
+            w: sw,
+            h: sh,
+            sx: spr ? col * (spr.width / cols) : 0,
+            sy: spr ? row * (spr.height / rows) : 0,
+            sWidth: spr ? spr.width / cols : 0,
+            sHeight: spr ? spr.height / rows : 0,
+            img: spr,
+            color: info.color,
+            vx: lx * 4.5 + (Math.random() - 0.5) * 90,
+            vy: ly * 4.5 - 90 - Math.random() * 90,
+            angle,
+            vAngle: (Math.random() - 0.5) * 10,
+            life: 1.0,
+            decay: 0.75 + Math.random() * 0.25
+          });
+        }
+      }
+    };
+
     const dropBall = () => {
       if (closed || gameOver || !canDrop) return;
       const r = BALL_TYPES[currentLevel].r;
@@ -464,7 +504,16 @@ window.WEB_MINIGAMES.push({
       for (let step = 0; step < subSteps; step++) {
         for (let i = 0; i < balls.length; i++) {
           const b = balls[i];
-          if (gameMode === "jar") {
+          // Предохранитель от NaN и сверхскоростей при плотной давке в банке
+          if (!Number.isFinite(b.x) || !Number.isFinite(b.y) || !Number.isFinite(b.vx) || !Number.isFinite(b.vy)) {
+            b.x = BOX_X + BOX_W / 2;
+            b.y = BOX_Y + 40;
+            b.vx = 0;
+            b.vy = 0;
+          }
+          b.vx = Math.max(-900, Math.min(900, b.vx));
+          b.vy = Math.max(-900, Math.min(900, b.vy));
+		  if (gameMode === "jar") {
             b.vy += gravity * subDt;
             b.x += b.vx * subDt;
             b.y += b.vy * subDt;
@@ -533,9 +582,12 @@ window.WEB_MINIGAMES.push({
 
         }
 
-        // Столкновения и слияния одинаковых шаров
+        // Столкновения и слияния одинаковых шаров (с защитой от зацикливания)
+        let safetyCounter = 0;
         for (let i = 0; i < balls.length; i++) {
+          if (++safetyCounter > 600) break;
           for (let j = i + 1; j < balls.length; j++) {
+            if (++safetyCounter > 600) break;
             const a = balls[i], b = balls[j];
             if (!a || !b) continue;
             const dx = b.x - a.x;
@@ -548,8 +600,10 @@ window.WEB_MINIGAMES.push({
               if (a.level === b.level && a.level === BALL_TYPES.length - 1) {
                 const nx = (a.x + b.x) / 2;
                 const ny = (a.y + b.y) / 2;
-                spawnBallShatter(a.x, a.y, a.level, a.angle);
-                spawnBallShatter(b.x, b.y, b.level, b.angle);
+                if (typeof spawnBallShatter === "function") {
+                  spawnBallShatter(a.x, a.y, a.level, a.angle);
+                  spawnBallShatter(b.x, b.y, b.level, b.angle);
+                }
                 balls.splice(j, 1);
                 balls.splice(i, 1);
 
