@@ -1,5 +1,5 @@
 window.WEB_MINIGAMES.push({
-  title: "Слияние",
+  title: "Фруктовая банка",
   triggerAfterLevel: 10,
   launch(sound, onDone) {
  const CW = 860, CH = 530;
@@ -27,6 +27,7 @@ window.WEB_MINIGAMES.push({
     let score = 0;
     let balls = [];
 	let shards = [];
+	let mergeWaves = [];
     let currentLevel = Math.floor(Math.random() * 3);
     let nextLevel = Math.floor(Math.random() * 3);
     let aimX = BOX_X + BOX_W / 2;
@@ -35,6 +36,10 @@ window.WEB_MINIGAMES.push({
     let dangerTimer = 0;
 	let shakesLeft = 5;
     let shakeVisual = 0;
+	let hourglassCharges = 0;
+    let nextHourglassScore = 150;
+    let flipVisual = 0;     // Анимация переворота банки на 180 градусов
+    let flipSafeTimer = 0;  // Защита от ложного проигрыша во время падения шаров после кувырка
 	let gameMode = "jar"; // "jar" (банка) | "orbit" (гравитация в центре)
     const CORE_X = 315;
     const CORE_Y = Math.floor(CH / 2);
@@ -63,6 +68,7 @@ window.WEB_MINIGAMES.push({
       score = 0;
       balls = [];
 	  shards = [];
+	  mergeWaves = [];
       currentLevel = Math.floor(Math.random() * 3);
       nextLevel = Math.floor(Math.random() * 3);
       aimX = BOX_X + BOX_W / 2;
@@ -78,6 +84,11 @@ window.WEB_MINIGAMES.push({
       gameOver = false;
       updateStatus();
       MG_UI.setHint("Двигайте курсор и кликайте, чтобы сбросить шар в стакан", "#80deea");
+	  hourglassCharges = 0;
+      nextHourglassScore = 150;
+      flipVisual = 0;
+      flipSafeTimer = 0;
+      if (typeof updateHourglassBtn === "function") updateHourglassBtn();
     };
 
     const showEndDialog = async (bonus) => {
@@ -136,7 +147,7 @@ window.WEB_MINIGAMES.push({
         saveBtn.onclick = async () => {
           const val = nameInput.value.trim();
           if (!val) { nameInput.focus(); return; }
-          sound.playSfx("click");
+          sound.playSfx("click_fruit");
           saveBtn.textContent = "⏳...";
           await submitLeaderboardScore(gameMode, val, score);
           saveBtn.textContent = "✅ Сохранено";
@@ -145,11 +156,11 @@ window.WEB_MINIGAMES.push({
       }
 
       endOverlay.querySelector("#mg-merge-retry").onclick = () => {
-        sound.playSfx("click");
+        sound.playSfx("click_fruit");
         restartGame();
       };
       endOverlay.querySelector("#mg-merge-ok").onclick = () => {
-        sound.playSfx("click");
+        sound.playSfx("click_fruit");
         finish();
       };
     };
@@ -173,11 +184,11 @@ window.WEB_MINIGAMES.push({
     stage.appendChild(boardWrap);
 
     const modeBtn = document.createElement("button");
-    modeBtn.style.cssText = `position:absolute;left:${BOX_X + BOX_W + 32}px;top:${BOX_Y + 260}px;padding:10px 14px;font-size:14px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;background:#7b1fa2;color:#fff;box-shadow:0 3px 8px rgba(0,0,0,0.45);z-index:5;`;
+    modeBtn.style.cssText = `position:absolute;left:${BOX_X + BOX_W + 92}px;top:${BOX_Y + 260}px;padding:10px 14px;font-size:14px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;background:#7b1fa2;color:#fff;box-shadow:0 3px 8px rgba(0,0,0,0.45);z-index:5;`;
     modeBtn.textContent = "🪐 Режим: Орбита";
     boardWrap.appendChild(modeBtn);
 	const shakeBtn = document.createElement("button");
-    shakeBtn.style.cssText = `position:absolute;left:${BOX_X + BOX_W + 32}px;top:${BOX_Y + 308}px;padding:10px 14px;font-size:14px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;background:#ff8f00;color:#fff;box-shadow:0 3px 8px rgba(0,0,0,0.45);z-index:5;`;
+    shakeBtn.style.cssText = `position:absolute;left:${BOX_X + BOX_W + 92}px;top:${BOX_Y + 308}px;padding:10px 14px;font-size:14px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;background:#ff8f00;color:#fff;box-shadow:0 3px 8px rgba(0,0,0,0.45);z-index:5;`;
     shakeBtn.textContent = `🫨 Встряхнуть (${shakesLeft})`;
     boardWrap.appendChild(shakeBtn);
 
@@ -316,10 +327,73 @@ window.WEB_MINIGAMES.push({
 
     // Кнопка "🏆 Рекорды" на правой панели под кнопкой "Встряхнуть"
     const lbBtn = document.createElement("button");
-    lbBtn.style.cssText = `position:absolute;left:695px;top:${BOX_Y + 356}px;padding:9px 14px;font-size:14px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;background:#37474f;color:#ffd54f;border:1px solid #ffd54f;box-shadow:0 3px 8px rgba(0,0,0,0.45);z-index:5;`;
+    lbBtn.style.cssText = `position:absolute;left:695px;top:${BOX_Y + 402}px;padding:9px 14px;font-size:14px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;background:#37474f;color:#ffd54f;border:1px solid #ffd54f;box-shadow:0 3px 8px rgba(0,0,0,0.45);z-index:5;`;
     lbBtn.textContent = "🏆 Рекорды";
     boardWrap.appendChild(lbBtn);
     lbBtn.onclick = () => { sound.playSfx("click"); openLeaderboardModal(); };
+
+
+    const hourglassBtn = document.createElement("button");
+    hourglassBtn.style.cssText = `position:absolute;left:695px;top:${BOX_Y + 356}px;padding:9px 12px;font-size:13px;font-weight:bold;border:none;border-radius:8px;cursor:default;background:#455a64;color:#cfd8dc;box-shadow:0 3px 8px rgba(0,0,0,0.45);z-index:5;`;
+    hourglassBtn.textContent = `⏳ Часы (0/150)`;
+    boardWrap.appendChild(hourglassBtn);
+
+    const updateHourglassBtn = () => {
+      if (hourglassCharges > 0) {
+        hourglassBtn.textContent = `⏳ Перевернуть (${hourglassCharges})`;
+        hourglassBtn.style.background = "#00897b";
+        hourglassBtn.style.color = "#ffffff";
+        hourglassBtn.style.cursor = "pointer";
+        hourglassBtn.disabled = false;
+      } else {
+        const rem = Math.max(0, nextHourglassScore - score);
+        hourglassBtn.textContent = `⏳ Ещё ${rem} очк.`;
+        hourglassBtn.style.background = "#455a64";
+        hourglassBtn.style.color = "#b0bec5";
+        hourglassBtn.style.cursor = "default";
+        hourglassBtn.disabled = true;
+      }
+    };
+
+    hourglassBtn.onclick = () => {
+      if (closed || gameOver || hourglassCharges <= 0 || balls.length === 0) return;
+      hourglassCharges -= 1;
+      updateHourglassBtn();
+      sound.playSfx("level_up");
+      flipSafeTimer = 2.0; // Даём 2 секунды на утряску шаров после переворота
+
+      if (gameMode === "jar") {
+        flipVisual = 0.45; // Запускаем визуальный поворот на 180 градусов
+        const centerX = BOX_X + BOX_W / 2;
+        const centerY = BOX_Y + BOX_H / 2;
+        balls.forEach(b => {
+          // Зеркально переворачиваем координаты всех шаров внутри банки
+          b.x = centerX - (b.x - centerX);
+          b.y = centerY - (b.y - centerY);
+          b.vx = -b.vx * 0.5;
+          b.vy = 120; // Подталкиваем вниз после кувырка
+          b.angle += Math.PI;
+          b.bornAt = performance.now();
+        });
+        MG_UI.setHint("⏳ Банка перевёрнута вверх ногами!", "#00e676");
+      } else {
+        // В режиме «Орбита» — инверсия: отбрасываем шары к внешнему кольцу и схлопываем обратно
+        shakeVisual = 0.4;
+        balls.forEach(b => {
+          const dx = b.x - CORE_X;
+          const dy = b.y - CORE_Y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const rx = dx / dist, ry = dy / dist;
+          const targetR = ORBIT_LIMIT_R - b.r - 12;
+          b.x = CORE_X + rx * Math.max(CORE_R + b.r + 10, targetR);
+          b.y = CORE_Y + ry * Math.max(CORE_R + b.r + 10, targetR);
+          b.vx = -rx * 220;
+          b.vy = -ry * 220;
+          b.bornAt = performance.now();
+        });
+        MG_UI.setHint("⏳ Орбитальная инверсия! Планеты меняются местами!", "#00e676");
+      }
+    };
 
 
     modeBtn.onclick = () => {
@@ -390,9 +464,17 @@ window.WEB_MINIGAMES.push({
       custom.onload = () => buildSprite(idx, custom, 0, 0, custom.width, custom.height);
     });
     const updateStatus = () => {
+      while (score >= nextHourglassScore) {
+        hourglassCharges += 1;
+        nextHourglassScore += 150;
+        sound.playSfx("level_up");
+        MG_UI.setHint("⏳ Открыты «Песочные часы»! Нажмите кнопку справа, чтобы перевернуть поле!", "#ffd54f");
+      }
+      if (typeof updateHourglassBtn === "function") updateHourglassBtn();
       const bonus = calcBonusSec();
       MG_UI.setStatus(`Слияний: ${score} | Награда: +${bonus} с`, "#ffd54f");
     };
+
 
     const clampAim = (clientX, clientY) => {
       const rect = canvas.getBoundingClientRect();
@@ -481,7 +563,7 @@ window.WEB_MINIGAMES.push({
         });
       }
 
-      sound.playSfx("click");
+      sound.playSfx("click_fruit");
       canDrop = false;
       dropCooldown = 0.42;
       currentLevel = nextLevel;
@@ -569,17 +651,22 @@ window.WEB_MINIGAMES.push({
           b.angle += b.vAngle * subDt;
 
           if (gameMode === "jar") {
-            if (b.x - b.r < BOX_X) { b.x = BOX_X + b.r; b.vx = -b.vx * 0.35; b.vAngle = -b.vy / b.r; }
-            if (b.x + b.r > BOX_X + BOX_W) { b.x = BOX_X + BOX_W - b.r; b.vx = -b.vx * 0.35; b.vAngle = b.vy / b.r; }
+            if (b.x - b.r < BOX_X) {
+              if (Math.abs(b.vx) > 90) { b.squash = Math.min(0.24, Math.abs(b.vx) / 1400); b.squashAng = 0; }
+              b.x = BOX_X + b.r; b.vx = -b.vx * 0.35; b.vAngle = -b.vy / b.r;
+            }
+            if (b.x + b.r > BOX_X + BOX_W) {
+              if (Math.abs(b.vx) > 90) { b.squash = Math.min(0.24, Math.abs(b.vx) / 1400); b.squashAng = 0; }
+              b.x = BOX_X + BOX_W - b.r; b.vx = -b.vx * 0.35; b.vAngle = b.vy / b.r;
+            }
             if (b.y + b.r > BOX_Y + BOX_H) {
+              if (b.vy > 110) { b.squash = Math.min(0.28, b.vy / 1300); b.squashAng = Math.PI / 2; }
               b.y = BOX_Y + BOX_H - b.r;
               b.vy = -b.vy * 0.25;
               b.vx *= 0.88;
               b.vAngle = b.vx / b.r;
             }
           }
-
-
         }
 
         // Столкновения и слияния одинаковых шаров (с защитой от зацикливания)
@@ -631,19 +718,31 @@ window.WEB_MINIGAMES.push({
                 const newLvl = a.level + 1;
                 const nx = (a.x + b.x) / 2;
                 const ny = (a.y + b.y) / 2;
+                const newR = BALL_TYPES[newLvl].r;
                 balls.splice(j, 1);
                 balls.splice(i, 1);
                 balls.push({
                   x: nx,
                   y: ny,
                   vx: 0,
-                  vy: -60,
-				  angle: 0,
+                  vy: gameMode === "jar" ? -60 : 0,
+                  angle: 0,
                   vAngle: 0,
                   level: newLvl,
-                  r: BALL_TYPES[newLvl].r,
-                  bornAt: now
+                  r: newR,
+                  bornAt: now,
+                  popTimer: 0.28 // Длительность пружинистого «расхлопывания»
                 });
+                if (mergeWaves.length < 15) {
+                  mergeWaves.push({
+                    x: nx,
+                    y: ny,
+                    r: newR * 0.5,
+                    maxR: newR * 1.9,
+                    color: BALL_TYPES[newLvl].color,
+                    life: 1.0
+                  });
+                }
                 score += 1;
                 sound.playSfx("match_1");
                 updateStatus();
@@ -663,6 +762,14 @@ window.WEB_MINIGAMES.push({
               const rvx = b.vx - a.vx, rvy = b.vy - a.vy;
               const velAlongNormal = rvx * nx + rvy * ny;
               if (velAlongNormal < 0) {
+				if (velAlongNormal < -110) {
+                  const hitAng = Math.atan2(ny, nx);
+                  const power = Math.min(0.12, Math.abs(velAlongNormal) / 2500);
+                  a.squash = Math.max(a.squash || 0, power);
+                  a.squashAng = hitAng;
+                  b.squash = Math.max(b.squash || 0, power);
+                  b.squashAng = hitAng;
+                }
                 const imp = -1.18 * velAlongNormal * 0.5;
                 a.vx -= imp * nx;
                 a.vy -= imp * ny;
@@ -682,11 +789,17 @@ window.WEB_MINIGAMES.push({
       }
     };
 
-    const drawBall = (x, y, lvl, angle = 0) => {
+    const drawBall = (x, y, lvl, angle = 0, scale = 1, squash = 0, squashAng = 0) => {
       const spr = (gameMode === "orbit" && orbitSprites[lvl]) ? orbitSprites[lvl] : sprites[lvl];
       const info = BALL_TYPES[lvl];
       ctx.save();
       ctx.translate(x, y);
+      if (scale !== 1) ctx.scale(scale, scale);
+	  if (squash > 0.005) {
+        ctx.rotate(squashAng);
+        ctx.scale(1 - squash, 1 + squash * 0.9);
+        ctx.rotate(-squashAng);
+      }
       if (angle !== 0) ctx.rotate(angle);
 
       if (spr) {
@@ -713,7 +826,16 @@ window.WEB_MINIGAMES.push({
       if (shakeVisual > 0) {
         ctx.translate((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 10);
       }
-      if (gameMode === "orbit") {
+      if (flipVisual > 0 && gameMode === "jar") {
+        const cx = BOX_X + BOX_W / 2;
+        const cy = BOX_Y + BOX_H / 2;
+        const p = flipVisual / 0.45; // от 1 до 0
+        ctx.translate(cx, cy);
+        ctx.rotate(p * Math.PI);
+        ctx.translate(-cx, -cy);
+      }
+
+	  if (gameMode === "orbit") {
         if (orbitBgLoaded) {
           ctx.drawImage(orbitBgImg, 0, 0, CW, CH);
         } else {
@@ -783,9 +905,31 @@ window.WEB_MINIGAMES.push({
         }
       }
 
-      // Все шары в стакане
-      balls.forEach(b => drawBall(b.x, b.y, b.level, b.angle));
-	  // Разлетающиеся осколки взорвавшихся гигантов
+      // Все шары в стакане (с эффектом пружинистого «расхлопывания» при рождении)
+      balls.forEach(b => {
+        let sc = 1;
+        if (b.popTimer && b.popTimer > 0) {
+          const p = 1 - (b.popTimer / 0.28); // от 0 до 1
+          // Сначала сжат (0.65), на пике раздувается (1.18), затем плавно встаёт в 1.0
+          sc = p < 0.45
+            ? (0.65 + (p / 0.45) * 0.53)
+            : (1.18 - ((p - 0.45) / 0.55) * 0.18);
+        }
+        drawBall(b.x, b.y, b.level, b.angle, sc, b.squash || 0, b.squashAng || 0);
+      });
+
+      // Световые кольца-волны при слиянии
+      mergeWaves.forEach(w => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, w.life * 0.65);
+        ctx.strokeStyle = w.color;
+        ctx.lineWidth = 3 * w.life;
+        ctx.beginPath();
+        ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+      // Разлетающиеся осколки взорвавшихся гигантов
       shards.forEach(s => {
         ctx.save();
         ctx.globalAlpha = Math.max(0, s.life);
@@ -825,6 +969,8 @@ window.WEB_MINIGAMES.push({
 
       if (!gameOver) {
 		if (shakeVisual > 0) shakeVisual = Math.max(0, shakeVisual - dt);
+		if (flipVisual > 0) flipVisual = Math.max(0, flipVisual - dt);
+        if (flipSafeTimer > 0) flipSafeTimer = Math.max(0, flipSafeTimer - dt);
         if (!canDrop) {
           dropCooldown -= dt;
           if (dropCooldown <= 0) canDrop = true;
@@ -833,6 +979,7 @@ window.WEB_MINIGAMES.push({
 
         // Проверка переполнения стакана (если шар лежит выше красной линии дольше 1.5 сек)
         const overflowing = balls.some(b => {
+          if (flipSafeTimer > 0) return false;
           if (now - b.bornAt <= 1100) return false;
           if (gameMode === "jar") return (b.y - b.r < DANGER_Y);
           return (Math.hypot(b.x - CORE_X, b.y - CORE_Y) + b.r > ORBIT_LIMIT_R);
@@ -850,6 +997,20 @@ window.WEB_MINIGAMES.push({
         } else {
           dangerTimer = 0;
         }
+      }
+      balls.forEach(b => {
+        if (b.popTimer && b.popTimer > 0) b.popTimer = Math.max(0, b.popTimer - dt);
+		if (b.squash && b.squash > 0) {
+          b.squash *= Math.pow(0.015, dt);
+          if (b.squash < 0.004) b.squash = 0;
+        }
+      });
+
+      for (let i = mergeWaves.length - 1; i >= 0; i--) {
+        const w = mergeWaves[i];
+        w.r += (w.maxR - w.r) * 10 * dt;
+        w.life -= 3.2 * dt;
+        if (w.life <= 0) mergeWaves.splice(i, 1);
       }
 
       for (let i = shards.length - 1; i >= 0; i--) {

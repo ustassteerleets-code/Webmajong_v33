@@ -71,6 +71,8 @@ class WebSoundManager {
 	  click_5: "click_stile5.wav",
       error: "click_error.wav",
       level_up: "level_up.wav",
+	  line_win: "line_win.wav",
+	  click_fruit: "click_fruit.wav",
       timeout: "timeout.wav",
 	  jump: "jump.wav",
       babble1: "babble1.wav",
@@ -575,10 +577,14 @@ class MahjongWebApp {
     this.isAnimating = false;
 	this.fxEnabled = true;
 	this.shards = [];
-	this.activeBolt = null;
+    this.activeBolt = null;
+    this.sandFill = 0;
+    this.sandDisplay = 0;
+    this.sandMsgTimer = 0;
+    this.sandRaf = null;
+    this.sandLastTs = 0;
     this.shardsRaf = null;
     this.lastShardTs = 0;
-
 
     this._bindEvents();
     this._fitViewport();
@@ -851,6 +857,10 @@ class MahjongWebApp {
     this.isAnimating = false;
 	this.shards = [];
 	this.activeBolt = null;
+    this.sandFill = 0;
+    this.sandDisplay = 0;
+    this.sandMsgTimer = 0;
+    this.sandLastTs = performance.now();
 
     const params = this.getLevelParams(level);
     this.isFogLevel = params.isFog;
@@ -873,7 +883,7 @@ class MahjongWebApp {
       if (this.isPaused || this.gameOver || this.unlimitedTime) return;
       this.timeLeft -= 1;
       this._updateTimerBar();
-      if (this.timeLeft <= 0) {
+	  if (this.timeLeft <= 0) {
         this.gameOver = true;
         clearInterval(this.timerInterval);
         this.sound.playSfx("timeout");
@@ -1119,6 +1129,49 @@ class MahjongWebApp {
     }
     if (this.activeBolt) {
       this.drawLightningPath(this.activeBolt.path, this.activeBolt.layer);
+    }
+    if (!this.unlimitedTime && (this.sandDisplay > 0 || this.sandMsgTimer > 0)) {
+      const [xStart, yStart] = this.cellToRect(1, 1, 0);
+      const [, , xe] = this.cellToRect(1, CONFIG.COLS, 0);
+      const barW = xe - xStart;
+      const barH = 10;
+      const barX = xStart;
+      const barY = Math.max(8, yStart - 22);
+
+      ctx.fillStyle = "rgba(15, 23, 30, 0.85)";
+      ctx.fillRect(barX, barY, barW, barH);
+      ctx.strokeStyle = "#ffb300";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(barX, barY, barW, barH);
+
+      if (this.sandDisplay > 0) {
+        const fillW = (barW - 2) * (Math.min(100, this.sandDisplay) / 100);
+        const grad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+        grad.addColorStop(0, "#ff8f00");
+        grad.addColorStop(1, "#ffee58");
+        ctx.fillStyle = grad;
+        ctx.fillRect(barX + 1, barY + 1, fillW, barH - 2);
+      }
+
+      if (this.sandMsgTimer > 0) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, this.sandMsgTimer * 1.5);
+        ctx.fillStyle = "rgba(27, 94, 32, 0.94)";
+        ctx.strokeStyle = "#00e676";
+        ctx.lineWidth = 2;
+        const msgW = 240, msgH = 34;
+        const msgX = barX + (barW - msgW) / 2;
+        const msgY = barY + 16;
+        ctx.fillRect(msgX, msgY, msgW, msgH);
+        ctx.strokeRect(msgX, msgY, msgW, msgH);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 16px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("⏳ +20 СЕКУНД!", msgX + msgW / 2, msgY + msgH / 2 + 1);
+        ctx.restore();
+      }
     }
 
   }
@@ -1401,6 +1454,39 @@ class MahjongWebApp {
       this.revealedTiles = this.revealedTiles.filter(p => !this._samePos(p, pos1) && !this._samePos(p, pos2));
       this.selected = null;
       this.score += 10 * this.level;
+	  if (!this.unlimitedTime) {
+        this.sandFill = Math.min(100, this.sandFill + 14);
+        if (this.sandFill >= 100) {
+          this.sandFill = 0;
+          this.sandDisplay = 100;
+          this.timeLeft = Math.min(this.levelTotalTime, this.timeLeft + 20);
+          this.sandMsgTimer = 2.4;
+          this.sound.playSfx("line_win");
+          this._updateTimerBar();
+        }
+        if (!this.sandRaf) {
+          this.sandLastTs = performance.now();
+          const tickSand = (now) => {
+            const dt = Math.min(0.05, (now - this.sandLastTs) / 1000);
+            this.sandLastTs = now;
+            if (!this.isPaused && !this.gameOver && !this.unlimitedTime) {
+              if (this.sandFill > 0) this.sandFill = Math.max(0, this.sandFill - 4.5 * dt);
+              if (this.sandMsgTimer > 0) this.sandMsgTimer = Math.max(0, this.sandMsgTimer - dt);
+              this.sandDisplay += (this.sandFill - this.sandDisplay) * Math.min(1, dt * 14);
+              if (this.sandDisplay < 0.1 && this.sandFill === 0) this.sandDisplay = 0;
+            }
+            this.drawOverlay();
+            if (this.sandDisplay > 0 || this.sandFill > 0 || this.sandMsgTimer > 0) {
+              this.sandRaf = requestAnimationFrame(tickSand);
+            } else {
+              this.sandRaf = null;
+            }
+          };
+          this.sandRaf = requestAnimationFrame(tickSand);
+        }
+      }
+
+
       this.isAnimating = false;
       this.drawBoard();
 
