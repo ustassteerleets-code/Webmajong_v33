@@ -841,10 +841,11 @@ class MahjongWebApp {
   getLevelParams(level) {
     const numTypes = Math.min(CONFIG.TILE_TYPES.length, CONFIG.BASE_TYPES_COUNT + (level - 1));
     const isFog = (level % 5 === 0);
+    const fogBonus = isFog ? 60 : 0;
     if (level <= 10) {
-      return { layers: 1, numTypes, timeSec: Math.max(45, 160 - (level - 1) * 11) + this.sessionTimeBonus, isFog };
+      return { layers: 1, numTypes, timeSec: Math.max(45, 160 - (level - 1) * 11) + fogBonus + this.sessionTimeBonus, isFog };
     }
-    return { layers: 2, numTypes, timeSec: Math.max(60, 260 - (level - 11) * 15) + this.sessionTimeBonus, isFog };
+    return { layers: 2, numTypes, timeSec: Math.max(60, 260 - (level - 11) * 15) + fogBonus + this.sessionTimeBonus, isFog };
   }
 
   startLevel(level) {
