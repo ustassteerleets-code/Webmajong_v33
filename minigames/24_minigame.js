@@ -36,7 +36,7 @@ window.WEB_MINIGAMES.push({
 	let shakesLeft = 5;
     let shakeVisual = 0;
 	let gameMode = "jar"; // "jar" (банка) | "orbit" (гравитация в центре)
-    const CORE_X = Math.floor(CW / 2) - 45;
+    const CORE_X = 315;
     const CORE_Y = Math.floor(CH / 2);
     const CORE_R = 20;
     const ORBIT_LIMIT_R = 245;
@@ -80,28 +80,69 @@ window.WEB_MINIGAMES.push({
       MG_UI.setHint("Двигайте курсор и кликайте, чтобы сбросить шар в стакан", "#80deea");
     };
 
-    const showEndDialog = (bonus) => {
+    const showEndDialog = async (bonus) => {
       if (endOverlay) return;
       const won = bonus > 0;
+      const savedName = getPlayerName();
+      const modeTitle = gameMode === "jar" ? "🫙 Банка" : "🪐 Орбита";
+
       endOverlay = document.createElement("div");
-      endOverlay.style.cssText = "position:absolute;inset:0;background:rgba(10,16,22,0.82);display:flex;align-items:center;justify-content:center;z-index:20;border-radius:6px;";
+      endOverlay.style.cssText = "position:absolute;inset:0;background:rgba(10,16,22,0.86);display:flex;align-items:center;justify-content:center;z-index:20;border-radius:6px;";
       endOverlay.innerHTML = `
-        <div style="background:#1c2833;border:2px solid ${won ? "#00e676" : "#ff5252"};border-radius:12px;padding:22px 28px;text-align:center;max-width:340px;box-shadow:0 10px 30px rgba(0,0,0,0.65);font-family:Arial,sans-serif;">
-          <h2 style="margin:0 0 10px;color:${won ? "#00e676" : "#ff5252"};font-size:22px;">
-            ${won ? "🎉 Отличный результат!" : "💥 Стакан заполнен!"}
+        <div style="background:#1c2833;border:2px solid ${won ? "#00e676" : "#ff5252"};border-radius:12px;padding:18px 24px;text-align:center;width:370px;box-shadow:0 10px 30px rgba(0,0,0,0.65);font-family:Arial,sans-serif;">
+          <h2 style="margin:0 0 6px;color:${won ? "#00e676" : "#ff5252"};font-size:20px;">
+            ${won ? "🎉 Отличный результат!" : "💥 Игра окончена!"}
           </h2>
-          <p style="margin:0 0 18px;color:#eceff1;font-size:16px;line-height:1.5;">
-            Слияний выполнено: <b style="color:#ffd54f;">${score}</b><br>
-            Бонус времени: <b style="color:#00e676;">+${bonus} сек</b>
+          <p style="margin:0 0 10px;color:#eceff1;font-size:15px;">
+            Счёт (${modeTitle}): <b style="color:#ffd54f;">${score}</b> | Бонус: <b style="color:#00e676;">+${bonus} с</b>
           </p>
+
+          ${score > 0 ? `
+          <div style="display:flex;gap:6px;justify-content:center;margin-bottom:10px;">
+            <input id="mg-player-name" type="text" maxlength="16" placeholder="Ваше имя..." value="${savedName}"
+              style="padding:7px 10px;border-radius:6px;border:1px solid #607d8b;background:#263238;color:#fff;font-size:14px;width:165px;">
+            <button id="mg-save-score" style="padding:7px 12px;font-size:13px;font-weight:bold;border:none;border-radius:6px;cursor:pointer;background:#ffb300;color:#111;">💾 Записать</button>
+          </div>` : ""}
+
+          <div style="text-align:left;background:#131c24;border-radius:8px;padding:8px 10px;margin-bottom:12px;">
+            <div style="font-size:12px;color:#ffd54f;font-weight:bold;margin-bottom:4px;">🏆 Лучшие в режиме «${modeTitle}»:</div>
+            <div id="mg-end-lb" style="max-height:145px;overflow-y:auto;font-size:13px;color:#90a4ae;">Загрузка...</div>
+          </div>
+
           <div style="display:flex;gap:10px;justify-content:center;">
-            <button id="mg-merge-retry" style="padding:10px 16px;font-size:15px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;background:#0288d1;color:#fff;">🔄 Ещё раз</button>
-            <button id="mg-merge-ok" style="padding:10px 22px;font-size:15px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;background:#2e7d32;color:#fff;">ОК</button>
+            <button id="mg-merge-retry" style="padding:9px 16px;font-size:14px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;background:#0288d1;color:#fff;">🔄 Ещё раз</button>
+            <button id="mg-merge-ok" style="padding:9px 22px;font-size:14px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;background:#2e7d32;color:#fff;">ОК</button>
           </div>
         </div>
       `;
       stage.style.position = "relative";
       stage.appendChild(endOverlay);
+
+      const lbContainer = endOverlay.querySelector("#mg-end-lb");
+      const refreshLb = async () => {
+        const list = await fetchLeaderboard(gameMode);
+        if (lbContainer) lbContainer.innerHTML = renderLeaderboardRows(list);
+      };
+
+      // Если имя уже было введено раньше — сразу отправляем результат автоматически
+      if (score > 0 && savedName) {
+        await submitLeaderboardScore(gameMode, savedName, score);
+      }
+      refreshLb();
+
+      const saveBtn = endOverlay.querySelector("#mg-save-score");
+      const nameInput = endOverlay.querySelector("#mg-player-name");
+      if (saveBtn && nameInput) {
+        saveBtn.onclick = async () => {
+          const val = nameInput.value.trim();
+          if (!val) { nameInput.focus(); return; }
+          sound.playSfx("click");
+          saveBtn.textContent = "⏳...";
+          await submitLeaderboardScore(gameMode, val, score);
+          saveBtn.textContent = "✅ Сохранено";
+          refreshLb();
+        };
+      }
 
       endOverlay.querySelector("#mg-merge-retry").onclick = () => {
         sound.playSfx("click");
@@ -112,6 +153,7 @@ window.WEB_MINIGAMES.push({
         finish();
       };
     };
+
 
 
     const stage = MG_UI.open("Слияние фишек — Соединяйте одинаковые шары!", () => finish());
@@ -168,6 +210,117 @@ window.WEB_MINIGAMES.push({
         b.vAngle += (Math.random() - 0.5) * 5;
       });
     };
+	
+	// === ОБЛАЧНАЯ ТАБЛИЦА РЕКОРДОВ (FIREBASE) ===
+    const FB_DB_URL = "https://firebasedatabase.app";
+
+    const getPlayerId = () => {
+      let id = localStorage.getItem("mg_merge_uid");
+      if (!id) {
+        id = "u_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        localStorage.setItem("mg_merge_uid", id);
+      }
+      return id;
+    };
+
+    const getPlayerName = () => localStorage.getItem("mg_merge_uname") || "";
+    const setPlayerName = (name) => localStorage.setItem("mg_merge_uname", name.trim().slice(0, 16));
+
+    const fetchLeaderboard = async (mode) => {
+      try {
+        const res = await fetch(`${FB_DB_URL}/${mode}.json`);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        const list = data ? Object.values(data) : [];
+        localStorage.setItem(`mg_merge_cache_${mode}`, JSON.stringify(list));
+        return list.sort((a, b) => b.score - a.score).slice(0, 10);
+      } catch (e) {
+        const cached = JSON.parse(localStorage.getItem(`mg_merge_cache_${mode}`) || "[]");
+        return cached.sort((a, b) => b.score - a.score).slice(0, 10);
+      }
+    };
+
+    const submitLeaderboardScore = async (mode, name, newScore) => {
+      if (newScore <= 0) return;
+      const uid = getPlayerId();
+      const cleanName = name.trim().slice(0, 16) || "Игрок";
+      setPlayerName(cleanName);
+
+      // Локальный кэш
+      const cacheKey = `mg_merge_cache_${mode}`;
+      const cached = JSON.parse(localStorage.getItem(cacheKey) || "[]");
+      const existLocal = cached.find(x => x.uid === uid);
+      if (!existLocal || newScore > existLocal.score) {
+        const filtered = cached.filter(x => x.uid !== uid);
+        filtered.push({ uid, name: cleanName, score: newScore, date: new Date().toLocaleDateString("ru-RU") });
+        localStorage.setItem(cacheKey, JSON.stringify(filtered));
+      }
+
+      // Отправка в Firebase (обновляем только если новый счёт выше прошлого рекорда этого ПК, либо обновилось имя)
+      try {
+        const checkRes = await fetch(`${FB_DB_URL}/${mode}/${uid}.json`);
+        const prev = checkRes.ok ? await checkRes.json() : null;
+        const bestScore = prev ? Math.max(prev.score || 0, newScore) : newScore;
+        await fetch(`${FB_DB_URL}/${mode}/${uid}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            uid,
+            name: cleanName,
+            score: bestScore,
+            date: new Date().toLocaleDateString("ru-RU")
+          })
+        });
+      } catch (e) {}
+    };
+
+    const renderLeaderboardRows = (list) => {
+      if (!list || list.length === 0) {
+        return `<div style="color:#90a4ae;padding:12px 0;font-size:14px;">Пока нет рекордов. Будьте первым!</div>`;
+      }
+      const myUid = getPlayerId();
+      return list.map((item, idx) => {
+        const medal = idx === 0 ? "🥇" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : `${idx + 1}.`));
+        const isMe = item.uid === myUid;
+        return `<div style="display:flex;justify-content:space-between;padding:5px 8px;margin:3px 0;border-radius:5px;background:${isMe ? "rgba(0,230,118,0.16)" : "rgba(255,255,255,0.05)"};color:${isMe ? "#00e676" : "#eceff1"};font-size:14px;">
+          <span><b>${medal}</b> ${item.name}</span>
+          <span><b>${item.score}</b> <small style="color:#90a4ae;">(${item.date || ""})</small></span>
+        </div>`;
+      }).join("");
+    };
+
+    const openLeaderboardModal = async () => {
+      if (endOverlay) return;
+      const modeTitle = gameMode === "jar" ? "🫙 Банка" : "🪐 Орбита";
+      endOverlay = document.createElement("div");
+      endOverlay.style.cssText = "position:absolute;inset:0;background:rgba(10,16,22,0.85);display:flex;align-items:center;justify-content:center;z-index:25;border-radius:6px;";
+      endOverlay.innerHTML = `
+        <div style="background:#1c2833;border:2px solid #ffd54f;border-radius:12px;padding:18px 24px;text-align:center;width:350px;font-family:Arial,sans-serif;color:#fff;">
+          <h3 style="margin:0 0 10px;color:#ffd54f;">🏆 Топ-10 игроков (${modeTitle})</h3>
+          <div id="lb-rows" style="max-height:250px;overflow-y:auto;margin-bottom:14px;">Загрузка рекордов...</div>
+          <button id="lb-close" style="padding:8px 24px;font-size:14px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;background:#0288d1;color:#fff;">Закрыть</button>
+        </div>
+      `;
+      stage.style.position = "relative";
+      stage.appendChild(endOverlay);
+      endOverlay.querySelector("#lb-close").onclick = () => {
+        sound.playSfx("click");
+        endOverlay.remove();
+        endOverlay = null;
+      };
+      const list = await fetchLeaderboard(gameMode);
+      if (endOverlay && endOverlay.querySelector("#lb-rows")) {
+        endOverlay.querySelector("#lb-rows").innerHTML = renderLeaderboardRows(list);
+      }
+    };
+
+    // Кнопка "🏆 Рекорды" на правой панели под кнопкой "Встряхнуть"
+    const lbBtn = document.createElement("button");
+    lbBtn.style.cssText = `position:absolute;left:695px;top:${BOX_Y + 356}px;padding:9px 14px;font-size:14px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;background:#37474f;color:#ffd54f;border:1px solid #ffd54f;box-shadow:0 3px 8px rgba(0,0,0,0.45);z-index:5;`;
+    lbBtn.textContent = "🏆 Рекорды";
+    boardWrap.appendChild(lbBtn);
+    lbBtn.onclick = () => { sound.playSfx("click"); openLeaderboardModal(); };
+
 
     modeBtn.onclick = () => {
       if (closed) return;
