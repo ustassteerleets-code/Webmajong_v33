@@ -212,7 +212,7 @@ window.WEB_MINIGAMES.push({
     };
 	
 	// === ОБЛАЧНАЯ ТАБЛИЦА РЕКОРДОВ (FIREBASE) ===
-    const FB_DB_URL = "https://firebasedatabase.app";
+    const FB_DB_URL = "https://" + "majongbestlist-default-rtdb.europe-west1.firebasedatabase.app/merge_records";
 
     const getPlayerId = () => {
       let id = localStorage.getItem("mg_merge_uid");
