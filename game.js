@@ -19,7 +19,7 @@ const CONFIG = {
     2: ["bgm_2.mp3"],
     3: ["bgm_3.mp3"],
     4: ["bgm_4.mp3"],
-	5: ["bgm_5.mp3", "bgm_5_1.mp3"] 
+    5: ["bgm_5.mp3", "bgm_5_1.mp3"] 
   },
   TILE_TYPES: [
     ["tile_1.png",  "🀄", "#B71C1C", "#FFEBEE"],
@@ -29,8 +29,8 @@ const CONFIG = {
     ["tile_5.png",  "🦩", "#AD1457", "#FCE4EC"],
     ["tile_6.png",  "🔥", "#E65100", "#FFF3E0"],
     ["tile_7.png",  "🐙", "#6A1B9A", "#F3E5F5"],
-    ["tile_8.png", "➕", "#4527A0", "#EDE7F6"],
-	["tile_9.png",  "🍀", "#33691E", "#DCEDC8"],
+    ["tile_8.png",  "➕", "#4527A0", "#EDE7F6"],
+    ["tile_9.png",  "🍀", "#33691E", "#DCEDC8"],
     ["tile_10.png", "🐝", "#F57F17", "#FFFDE7"],
     ["tile_11.png", "🌙", "#283593", "#E8EAF6"],
     ["tile_12.png", "☀️", "#EF6C00", "#FFF8E1"],
@@ -45,8 +45,7 @@ const CONFIG = {
     ["tile_21.png", "🦉", "#4E342E", "#EFEBE9"],
     ["tile_22.png", "🎵", "#4527A0", "#EDE7F6"],
     ["tile_23.png", "⚓", "#1565C0", "#E3F2FD"],
-	["tile_24.png", "!", "#1565C0", "#E3F2FD"]
-    
+    ["tile_24.png", "!",  "#1565C0", "#E3F2FD"]
   ]
 };
 
@@ -55,7 +54,7 @@ class WebSoundManager {
     this.sfxEnabled = true;
     this.musicEnabled = true;
     //Здесь прописываются звуки в загрузку
-	this.sfxMap = {
+    this.sfxMap = {
       click: "click_tap.wav",
       click_0: "click_tap.wav",
       click_1: "click_stile1.wav",
@@ -65,21 +64,21 @@ class WebSoundManager {
       match_1: "click_match1.wav",
       match_2: "click_match2.wav",
       match_3: "click_match3.wav",
-	  click_4: "click_stile4.wav",
+      click_4: "click_stile4.wav",
       match_4: "click_match4.wav",
-	  match_5: "click_match5.wav",
-	  click_5: "click_stile5.wav",
+      match_5: "click_match5.wav",
+      click_5: "click_stile5.wav",
       error: "click_error.wav",
       level_up: "level_up.wav",
-	  line_win: "line_win.wav",
-	  click_fruit: "click_fruit.wav",
+      line_win: "line_win.wav",
+      click_fruit: "click_fruit.wav",
       timeout: "timeout.wav",
-	  jump: "jump.wav",
+      jump: "jump.wav",
       babble1: "babble1.wav",
       babble2: "babble2.wav",
-	  arkanoid_click: "arkanoid_click.wav",
+      arkanoid_click: "arkanoid_click.wav",
       arkanoid_brick: "arkanoid_brick.wav",
-	  arkanoid_wall: "arkanoid_wall.wav"
+      arkanoid_wall: "arkanoid_wall.wav"
     };
 
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -91,7 +90,7 @@ class WebSoundManager {
     this.bgmAudio = new Audio();
     this.bgmAudio.volume = 0.45;
     this.lastTrackIdx = -1;
-	this.currentStyle = 1;
+    this.currentStyle = 1;
     this.bgmAudio.addEventListener("ended", () => this.playNextTrack());
     this._preloadSfx();
   }
@@ -176,7 +175,6 @@ class WebSoundManager {
     this.bgmAudio.play().catch(() => {});
   }
 
-
   stopMusic() { this.bgmAudio.pause(); }
   toggleSfx() { this.sfxEnabled = !this.sfxEnabled; return this.sfxEnabled; }
   toggleMusic() {
@@ -186,20 +184,29 @@ class WebSoundManager {
     return this.musicEnabled;
   }
 }
-
 class AssetLoader {
-  constructor() {
+    constructor() {
     this.images = {};
     this.tileCache = {};
     this.atlas2Loaded = false;
     this.atlas2Loading = false;
-	this.atlas3Loaded = false;
+    this.atlas2TopLoaded = false;
+    this.atlas2TopLoading = false;
+    this.atlas2DirtLoaded = false;
+    this.atlas2DirtLoading = false;
+    this.atlas3Loaded = false;
     this.atlas3Loading = false;
-	this.atlas4Loaded = false;
+    this.atlas4Loaded = false;
     this.atlas4Loading = false;
-	this.atlas5Loaded = false;
-	this.atlas5Loading = false;
+    this.atlas5Loaded = false;
+    this.atlas5Loading = false;
+    this.atlas5TopLoaded = false;
+    this.atlas5TopLoading = false;
+    this.atlas5DirtLoaded = false;
+    this.atlas5DirtLoading = false;
+
   }
+
 
   _sliceAtlas(atlasImg, suffix, dpr, onDone) {
     const cols = 6;
@@ -228,28 +235,42 @@ class AssetLoader {
   }
 
   loadAtlas2(dpr, onReady) {
-    if (this.atlas2Loaded) {
-      if (onReady) onReady();
-      return;
-    }
-    if (this.atlas2Loading) return;
-    this.atlas2Loading = true;
-
-    const img = new Image();
-    img.src = CONFIG.IMAGES_DIR + "atlas_2.png";
-    img.onload = () => {
-      this._sliceAtlas(img, "_1", dpr, () => {
-        this.atlas2Loaded = true;
-        this.atlas2Loading = false;
-        if (onReady) onReady();
-      });
+    let pending = 0;
+    const checkDone = () => {
+      if (pending <= 0 && onReady) onReady();
     };
-    img.onerror = () => { this.atlas2Loading = false; };
+
+    const loadOne = (file, suffix, flagLoaded, flagLoading) => {
+      if (this[flagLoaded] || this[flagLoading]) return;
+      this[flagLoading] = true;
+      pending++;
+      const img = new Image();
+      img.src = CONFIG.IMAGES_DIR + file;
+      img.onload = () => {
+        this._sliceAtlas(img, suffix, dpr, () => {
+          this[flagLoaded] = true;
+          this[flagLoading] = false;
+          pending--;
+          checkDone();
+        });
+      };
+      img.onerror = () => {
+        this[flagLoading] = false;
+        pending--;
+        checkDone();
+      };
+    };
+
+    loadOne("atlas_2.png", "_1", "atlas2Loaded", "atlas2Loading");
+    loadOne("atlas_2_2.png", "_1_top", "atlas2TopLoaded", "atlas2TopLoading");
+    loadOne("atlas_2_dirt.png", "_1_dirt", "atlas2DirtLoaded", "atlas2DirtLoading");
+
+    if (pending === 0 && onReady) onReady();
   }
 
   preloadAll(dpr, onReady) {
     const files = ["Back.png", "Back_notimer.png", "tile_back.png", "timer_bg.png", "timer_fill.png"];
-    let left = files.length + 1; // +1 это atlas_1.png
+    let left = files.length + 1;
     const done = () => { if (--left <= 0 && onReady) onReady(); };
 
     files.forEach(fn => {
@@ -266,6 +287,7 @@ class AssetLoader {
     };
     atlas1.onerror = done;
   }
+
   loadAtlas3(dpr, onReady) {
     if (this.atlas3Loaded) {
       if (onReady) onReady();
@@ -306,30 +328,43 @@ class AssetLoader {
     img.onerror = () => { this.atlas4Loading = false; };
   }
 
-    loadAtlas5(dpr, onReady) {
-    if (this.atlas5Loaded) {
-      if (onReady) onReady();
-      return;
-    }
-    if (this.atlas5Loading) return;
-    this.atlas5Loading = true;
-
-    const img = new Image();
-    img.src = CONFIG.IMAGES_DIR + "atlas_5.png";
-    img.onload = () => {
-      this._sliceAtlas(img, "_4", dpr, () => {
-        this.atlas5Loaded = true;
-        this.atlas5Loading = false;
-        if (onReady) onReady();
-      });
+  loadAtlas5(dpr, onReady) {
+    let pending = 0;
+    const checkDone = () => {
+      if (pending <= 0 && onReady) onReady();
     };
-    img.onerror = () => { this.atlas5Loading = false; };
+
+    const loadOne = (file, suffix, flagLoaded, flagLoading) => {
+      if (this[flagLoaded] || this[flagLoading]) return;
+      this[flagLoading] = true;
+      pending++;
+      const img = new Image();
+      img.src = CONFIG.IMAGES_DIR + file;
+      img.onload = () => {
+        this._sliceAtlas(img, suffix, dpr, () => {
+          this[flagLoaded] = true;
+          this[flagLoading] = false;
+          pending--;
+          checkDone();
+        });
+      };
+      img.onerror = () => {
+        this[flagLoading] = false;
+        pending--;
+        checkDone();
+      };
+    };
+
+    loadOne("atlas_5.png", "_4", "atlas5Loaded", "atlas5Loading");
+    loadOne("atlas_5_2.png", "_4_top", "atlas5TopLoaded", "atlas5TopLoading");
+    loadOne("atlas_5_dirt.png", "_4_dirt", "atlas5DirtLoaded", "atlas5DirtLoading");
+
+    if (pending === 0 && onReady) onReady();
   }
 
   get(filename) { return this.images[filename] || null; }
   getTile(filename) { return this.tileCache[filename] || this.images[filename] || null; }
 }
-
 
 function shuffleArray(arr) {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -348,11 +383,16 @@ class ConnectBoard {
     this.grids = [];
   }
 
-  generate(layersCount, numTypes) {
+  generate(layersCount, numTypes, singleMoveOnly = false) {
     this.layersCount = layersCount;
     this.numTypes = Math.min(numTypes, CONFIG.TILE_TYPES.length);
-    const totalPerLayer = this.rows * this.cols;
 
+    if (singleMoveOnly && layersCount === 1) {
+      this.generateSingleMoveBoard(this.numTypes);
+      return;
+    }
+
+    const totalPerLayer = this.rows * this.cols;
     const allIndices = Array.from({ length: CONFIG.TILE_TYPES.length }, (_, i) => i);
     const chosenTypes = shuffleArray(allIndices).slice(0, this.numTypes);
 
@@ -378,6 +418,78 @@ class ConnectBoard {
     if (!this.findAnyMove()) {
       this.shuffleRemaining();
     }
+  }
+  generateSingleMoveBoard(numTypes) {
+    const total = this.rows * this.cols;
+    const allIndices = Array.from({ length: CONFIG.TILE_TYPES.length }, (_, i) => i);
+    const chosenTypes = shuffleArray(allIndices).slice(0, numTypes);
+
+    const basePairs = [];
+    for (let i = 0; i < total / 2; i++) {
+      basePairs.push(chosenTypes[i % numTypes]);
+    }
+    const baseTiles = basePairs.concat(basePairs);
+
+    let bestGrid = null;
+    let bestScore = Infinity;
+
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const grid = Array.from({ length: this.rows + 2 }, () => Array(this.cols + 2).fill(null));
+      const pool = shuffleArray([...baseTiles]);
+      this.grids = [grid];
+
+      // Размещаем фишки так, чтобы одинаковые не стояли вплотную друг к другу
+      for (let r = 1; r <= this.rows; r++) {
+        for (let c = 1; c <= this.cols; c++) {
+          let pickedIdx = -1;
+          for (let i = 0; i < pool.length; i++) {
+            const t = pool[i];
+            if (grid[r - 1][c] !== t && grid[r][c - 1] !== t) {
+              pickedIdx = i;
+              break;
+            }
+          }
+          if (pickedIdx === -1) pickedIdx = 0;
+          grid[r][c] = pool[pickedIdx];
+          pool.splice(pickedIdx, 1);
+        }
+      }
+
+      // Оцениваем расклад: идеально, когда на старте 2..5 ходов (есть с чего начать, но быстро упрётся в 1 ход)
+      const movesCount = this.countAvailableMoves();
+      if (movesCount >= 2 && movesCount <= 5) {
+        bestGrid = grid.map(row => [...row]);
+        break;
+      }
+
+      if (movesCount >= 1) {
+        const distFromIdeal = Math.abs(movesCount - 3);
+        if (distFromIdeal < bestScore) {
+          bestScore = distFromIdeal;
+          bestGrid = grid.map(row => [...row]);
+        }
+      }
+    }
+
+    if (bestGrid) {
+      this.grids = [bestGrid];
+    } else {
+      this.shuffleRemaining();
+    }
+  }
+  
+  _hasMoveForCell(layer, r, c) {
+    const t = this.grids[layer][r][c];
+    if (t === null) return false;
+    for (let rr = 1; rr <= this.rows; rr++) {
+      for (let cc = 1; cc <= this.cols; cc++) {
+        if (rr === r && cc === c) continue;
+        if (this.grids[layer][rr][cc] === t) {
+          if (this.findPath([layer, r, c], [layer, rr, cc])) return true;
+        }
+      }
+    }
+    return false;
   }
 
   isTileAccessible(layer, r, c) {
@@ -416,12 +528,10 @@ class ConnectBoard {
     const grid = this.grids[l1];
     if (grid[r1][c1] === null || grid[r1][c1] !== grid[r2][c2]) return null;
 
-    // 0 углов
     if ((r1 === r2 || c1 === c2) && this.isLineClear(l1, r1, c1, r2, c2)) {
       return [[r1, c1], [r2, c2]];
     }
 
-    // 1 угол
     for (const [cr, cc] of [[r1, c2], [r2, c1]]) {
       if (grid[cr][cc] === null &&
           this.isLineClear(l1, r1, c1, cr, cc) &&
@@ -430,7 +540,6 @@ class ConnectBoard {
       }
     }
 
-    // 2 угла (горизонтальный мост)
     for (let r = 0; r <= this.rows + 1; r++) {
       if (r === r1 || r === r2) continue;
       if (grid[r][c1] === null && grid[r][c2] === null &&
@@ -441,7 +550,6 @@ class ConnectBoard {
       }
     }
 
-    // 2 угла (вертикальный мост)
     for (let c = 0; c <= this.cols + 1; c++) {
       if (c === c1 || c === c2) continue;
       if (grid[r1][c] === null && grid[r2][c] === null &&
@@ -455,7 +563,8 @@ class ConnectBoard {
     return null;
   }
 
-  findAnyMove() {
+  findAllMoves() {
+    const moves = [];
     for (let layer = 0; layer < this.layersCount; layer++) {
       const byType = new Map();
       for (let r = 1; r <= this.rows; r++) {
@@ -471,12 +580,21 @@ class ConnectBoard {
         for (let i = 0; i < coords.length; i++) {
           for (let j = i + 1; j < coords.length; j++) {
             const path = this.findPath(coords[i], coords[j]);
-            if (path) return { pos1: coords[i], pos2: coords[j], path };
+            if (path) moves.push({ pos1: coords[i], pos2: coords[j], path });
           }
         }
       }
     }
-    return null;
+    return moves;
+  }
+
+  countAvailableMoves() {
+    return this.findAllMoves().length;
+  }
+
+  findAnyMove() {
+    const moves = this.findAllMoves();
+    return moves.length > 0 ? moves[0] : null;
   }
 
   remainingCount() {
@@ -531,7 +649,7 @@ class MahjongWebApp {
 
     this.logicalW = CONFIG.MARGIN * 2 + CONFIG.COLS * (CONFIG.TILE_W + CONFIG.GAP) - CONFIG.GAP + 8;
     this.logicalH = CONFIG.MARGIN * 2 + CONFIG.ROWS * (CONFIG.TILE_H + CONFIG.GAP) - CONFIG.GAP + 8;
-        this.dpr = Math.max(window.devicePixelRatio || 1, 2);
+    this.dpr = Math.max(window.devicePixelRatio || 1, 2);
 
     this.canvas.style.width = `${this.logicalW}px`;
     this.canvas.style.height = `${this.logicalH}px`;
@@ -575,8 +693,8 @@ class MahjongWebApp {
     this.selected = null;
     this.hintPair = null;
     this.isAnimating = false;
-	this.fxEnabled = true;
-	this.shards = [];
+    this.fxEnabled = true;
+    this.shards = [];
     this.activeBolt = null;
     this.sandFill = 0;
     this.sandDisplay = 0;
@@ -587,6 +705,7 @@ class MahjongWebApp {
     this.lastShardTs = 0;
 
     this._bindEvents();
+	this._initTesterPanel();
     this._fitViewport();
     window.addEventListener("resize", () => this._fitViewport());
     window.addEventListener("orientationchange", () => setTimeout(() => this._fitViewport(), 250));
@@ -602,7 +721,7 @@ class MahjongWebApp {
     this.fxCanvas.style.top = `${this.canvas.offsetTop}px`;
   }
 
-    _fitViewport() {
+  _fitViewport() {
     const wrap = document.getElementById("app-wrapper");
     const vw = document.documentElement.clientWidth || window.innerWidth;
     const vh = document.documentElement.clientHeight || window.innerHeight;
@@ -628,8 +747,6 @@ class MahjongWebApp {
     const scale = Math.min(scaleX, scaleY, 1.35);
 
     if (!isMgOpen && !isMenuOpen) {
-      // Для игрового поля маджонга убираем мыльный transform: scale
-      // и задаем точные размеры в пикселях, сохраняя сверхчеткий буфер canvas
       wrap.style.transform = "translate(-50%, -50%)";
       wrap.style.width = `${Math.round(992 * scale)}px`;
       wrap.style.height = `${Math.round(838 * scale)}px`;
@@ -642,7 +759,6 @@ class MahjongWebApp {
       this.fxCanvas.style.height = `${ch}px`;
       this._syncFxPosition();
     } else {
-      // Для главного меню и мини-игр возвращаем базовый размер контейнера
       wrap.style.width = "992px";
       wrap.style.height = "838px";
       wrap.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(4)})`;
@@ -665,14 +781,13 @@ class MahjongWebApp {
       this.sound.startMusic();
       this._openBonusListModal();
     };
-	const mjLbBtn = document.getElementById("btn-mahjong-lb");
+    const mjLbBtn = document.getElementById("btn-mahjong-lb");
     if (mjLbBtn) {
       mjLbBtn.onclick = () => {
         this.sound.playSfx("click");
         this.openMahjongLeaderboard();
       };
     }
-
 
     document.getElementById("btn-toggle-timer").onclick = () => {
       this.sound.playSfx("click");
@@ -733,7 +848,6 @@ class MahjongWebApp {
       btn.textContent = on ? "🎵 Выключить музыку" : "🎵 Включить музыку";
       btn.className = on ? "menu-btn btn-purple" : "menu-btn btn-gray";
     };
-
     const fxBtn = document.getElementById("btn-toggle-fx");
     if (fxBtn) {
       fxBtn.onclick = () => {
@@ -748,7 +862,7 @@ class MahjongWebApp {
       };
     }
 
-	document.getElementById("btn-to-menu").onclick = () => {
+    document.getElementById("btn-to-menu").onclick = () => {
       this.sound.playSfx("click");
       document.getElementById("pause-modal").classList.add("hidden");
       this.showMainMenu();
@@ -762,7 +876,6 @@ class MahjongWebApp {
     document.getElementById("btn-hint").onclick = () => this.showHint();
     document.getElementById("btn-shuffle").onclick = () => this.manualShuffle();
 
-    // Надёжный обработчик нажатий для планшетов (touch/pointer) и мыши без потерь кликов
     let lastTapTs = 0;
     const handleTap = (e) => {
       if (e.button !== undefined && e.button !== 0) return;
@@ -781,7 +894,6 @@ class MahjongWebApp {
     document.getElementById(screenId).classList.add("active");
     this._fitViewport();
   }
-
 
   _updateMenuBg() {
     const menu = document.getElementById("menu-screen");
@@ -821,6 +933,7 @@ class MahjongWebApp {
     };
     document.getElementById("app-wrapper").appendChild(m);
   }
+
   _getLbUrl() {
     return "https://" + "majongbestlist-default-rtdb.europe-west1.firebasedatabase.app/mahjong_records";
   }
@@ -966,8 +1079,6 @@ class MahjongWebApp {
       if (onOk) onOk();
     };
   }
-
-
   _openBonusListModal() {
     const listBox = document.getElementById("bonus-games-buttons");
     listBox.innerHTML = "";
@@ -996,10 +1107,36 @@ class MahjongWebApp {
     const numTypes = Math.min(CONFIG.TILE_TYPES.length, CONFIG.BASE_TYPES_COUNT + (level - 1));
     const isFog = (level % 5 === 0);
     const fogBonus = isFog ? 60 : 0;
+    const twoLayerLevels =[11, 15, 20];
+    const isTwoLayers = twoLayerLevels.includes(level);
+
     if (level <= 10) {
-      return { layers: 1, numTypes, timeSec: Math.max(45, 160 - (level - 1) * 11) + fogBonus + this.sessionTimeBonus, isFog };
+      return {
+        layers: 1,
+        numTypes,
+        timeSec: Math.max(45, 160 - (level - 1) * 11) + fogBonus + this.sessionTimeBonus,
+        isFog,
+        singleMoveOnly: false
+      };
     }
-    return { layers: 2, numTypes, timeSec: Math.max(60, 260 - (level - 11) * 15) + fogBonus + this.sessionTimeBonus, isFog };
+
+    if (isTwoLayers) {
+      return {
+        layers: 2,
+        numTypes,
+        timeSec: Math.max(270, 440 - (level - 11) * 15) + fogBonus + this.sessionTimeBonus,
+        isFog,
+        singleMoveOnly: false
+      };
+    }
+
+    return {
+      layers: 1,
+      numTypes,
+      timeSec: Math.max(60, 150 - (level - 11) * 9) + fogBonus + this.sessionTimeBonus,
+      isFog,
+      singleMoveOnly: true
+    };
   }
 
   startLevel(level) {
@@ -1010,8 +1147,8 @@ class MahjongWebApp {
     this.selected = null;
     this.hintPair = null;
     this.isAnimating = false;
-	this.shards = [];
-	this.activeBolt = null;
+    this.shards = [];
+    this.activeBolt = null;
     this.sandFill = 0;
     this.sandDisplay = 0;
     this.sandMsgTimer = 0;
@@ -1022,11 +1159,18 @@ class MahjongWebApp {
     this.revealedTiles = [];
     this.timeLeft = params.timeSec;
     this.levelTotalTime = Math.max(1, params.timeSec);
-
-    this.board.generate(params.layers, params.numTypes);
+    this.board.generate(params.layers, params.numTypes, params.singleMoveOnly);
+    // После 11 уровня на однослойных полях случайно выбираем ОДИН стиль атласа на весь уровень:
+    // "normal" (обычный), "top" (_2) или "dirt" (_dirt)
+    if (params.layers === 1 && level > 11) {
+      const modes = ["normal", "top", "dirt"];
+      this.singleLayerAtlasMode = modes[Math.floor(Math.random() * modes.length)];
+    } else {
+      this.singleLayerAtlasMode = "normal";
+    }
     this._updateShuffleBtn();
     this._syncFxPosition();
-	this._fitViewport();
+    this._fitViewport();
     this.drawBoard();
     this._startTimer();
   }
@@ -1038,19 +1182,19 @@ class MahjongWebApp {
       if (this.isPaused || this.gameOver || this.unlimitedTime) return;
       this.timeLeft -= 1;
       this._updateTimerBar();
-	  if (this.timeLeft <= 0) {
+      if (this.timeLeft <= 0) {
         this.gameOver = true;
         clearInterval(this.timerInterval);
         this.sound.playSfx("timeout");
         this.showEndGameWithLeaderboard(
-       "Время вышло!",
-       `Уровень ${this.level} не пройден.\nИтоговый счёт: ${this.score}`,
-       this.level,
-       () => {
-         this.sessionTimeBonus = 0;
-         this.showMainMenu();
-       }
-     );
+          "Время вышло!",
+          `Уровень ${this.level} не пройден.\nИтоговый счёт: ${this.score}`,
+          this.level,
+          () => {
+            this.sessionTimeBonus = 0;
+            this.showMainMenu();
+          }
+        );
       }
     }, 1000);
   }
@@ -1097,7 +1241,7 @@ class MahjongWebApp {
   }
 
   cellToRect(r, c, layer = 0) {
-    const shift = this.board.layersCount > 1 ? -5 * layer : 0;
+    const shift = this.board.layersCount > 1 ? -3 * layer : 0;
     const x1 = CONFIG.MARGIN + (c - 1) * (CONFIG.TILE_W + CONFIG.GAP) + shift;
     const y1 = CONFIG.MARGIN + (r - 1) * (CONFIG.TILE_H + CONFIG.GAP) + shift;
     return [x1, y1, x1 + CONFIG.TILE_W, y1 + CONFIG.TILE_H];
@@ -1127,7 +1271,6 @@ class MahjongWebApp {
     const imgName = this.tileStyle === 1 ? fn : (this.tileStyle === 2 ? fn.replace(".png", "_1.png") : (this.tileStyle === 3 ? fn.replace(".png", "_2.png") : (this.tileStyle === 4 ? fn.replace(".png", "_3.png") : (this.tileStyle === 5 ? fn.replace(".png", "_4.png") : null))));
     const tileImg = imgName ? this.assets.getTile(imgName) : null;
 
-    // Разбиваем фишку на 3 колонки x 4 ряда = 12 осколков
     const cols = 4, rows = 5;
     const sw = tw / cols, sh = th / rows;
 
@@ -1135,7 +1278,6 @@ class MahjongWebApp {
       for (let col = 0; col < cols; col++) {
         const px = x1 + col * sw;
         const py = y1 + row * sh;
-        // Разлет от центра фишки + небольшой подброс вверх
         const dirX = (col - 1.5) * (38 + Math.random() * 50) + (Math.random() * 35 - 17);
         const dirY = -60 - Math.random() * 110 + row * 15;
 
@@ -1156,7 +1298,7 @@ class MahjongWebApp {
           angle: 0,
           vAngle: (Math.random() - 0.5) * 9,
           life: 1.0,
-          decay: 0.65 + Math.random() * 0.25 // исчезают примерно за 1.2 - 1.5 сек
+          decay: 0.65 + Math.random() * 0.25
         });
       }
     }
@@ -1165,7 +1307,7 @@ class MahjongWebApp {
       this.lastShardTs = performance.now();
       const tick = (now) => {
         const dt = Math.min(0.05, (now - this.lastShardTs) / 1000);
-		if (this.isPaused) {
+        if (this.isPaused) {
           this.shardsRaf = requestAnimationFrame(tick);
           return;
         }
@@ -1175,7 +1317,7 @@ class MahjongWebApp {
           const s = this.shards[i];
           s.x += s.vx * dt;
           s.y += s.vy * dt;
-          s.vy += 680 * dt; // гравитация падения вниз
+          s.vy += 680 * dt;
           s.angle += s.vAngle * dt;
           s.life -= s.decay * dt;
           if (s.life <= 0 || s.y > this.logicalH + 40) {
@@ -1193,242 +1335,6 @@ class MahjongWebApp {
       this.shardsRaf = requestAnimationFrame(tick);
     }
   }
-
-  // Быстрая отрисовка ТОЛЬКО рамок выделения и подсказок на верхнем прозрачном слое
-  drawOverlay() {
-    const ctx = this.fxCtx;
-    ctx.clearRect(0, 0, this.logicalW, this.logicalH);
-
-    if (this.selected) {
-      const [layer, r, c] = this.selected;
-      const tileId = this.board.grids[layer][r][c];
-      if (tileId !== null) {
-        const [x1, y1] = this.cellToRect(r, c, layer);
-        const tw = CONFIG.TILE_W;
-        const th = CONFIG.TILE_H;
-        const [fn, symbol, fgCol, bgCol] = CONFIG.TILE_TYPES[tileId];
-
-        // 1. Закрываем исходную фишку тёмной «нишей» вдавливания
-        ctx.fillStyle = "#1b2428";
-        ctx.fillRect(x1 - 0.5, y1 - 0.5, tw + 1, th + 1);
-
-        // 2. Считаем уменьшенный размер (91%) и сдвиг вниз на 2px (эффект нажатой кнопки)
-        const scale = 0.91;
-        const nw = tw * scale;
-        const nh = th * scale;
-        const nx = x1 + (tw - nw) / 2;
-        const ny = y1 + (th - nh) / 2 + 2;
-
-        const imgName = this.tileStyle === 1 ? fn : (this.tileStyle === 2 ? fn.replace(".png", "_1.png") : (this.tileStyle === 3 ? fn.replace(".png", "_2.png") : (this.tileStyle === 4 ? fn.replace(".png", "_3.png") : (this.tileStyle === 5 ? fn.replace(".png", "_4.png") : null))));
-        const tileImg = imgName ? this.assets.getTile(imgName) : null;
-
-        if (tileImg) {
-          ctx.drawImage(tileImg, nx, ny, nw, nh);
-        } else {
-          ctx.fillStyle = bgCol;
-          ctx.strokeStyle = "#78909c";
-          ctx.lineWidth = 1.5;
-          ctx.fillRect(nx, ny, nw, nh);
-          ctx.strokeRect(nx, ny, nw, nh);
-
-          ctx.fillStyle = fgCol;
-          ctx.font = `${Math.round(28 * scale)}px 'Segoe UI Emoji', Arial`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(symbol, nx + nw / 2, ny + nh / 2);
-        }
-
-        // 3. Лёгкое затемнение и внутренняя тень вдавленной фишки
-        ctx.fillStyle = "rgba(0, 0, 0, 0.24)";
-        ctx.fillRect(nx, ny, nw, nh);
-        ctx.strokeStyle = "rgba(0, 0, 0, 0.55)";
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(nx + 0.5, ny + 0.5, nw - 1, nh - 1);
-
-        // Сохраняем бейдж номера слоя на 2-слойных уровнях
-        if (this.board.layersCount > 1) {
-          ctx.fillStyle = layer === 1 ? "#1565c0" : "#455a64";
-          ctx.fillRect(nx + nw - 13, ny + 1, 12, 12);
-          ctx.fillStyle = "#ffffff";
-          ctx.font = "bold 8px Arial";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(String(layer + 1), nx + nw - 7, ny + 7);
-        }
-      }
-    }
-
-
-    if (this.hintPair) {
-      for (const [layer, r, c] of this.hintPair) {
-        const [x1, y1] = this.cellToRect(r, c, layer);
-        ctx.fillStyle = "rgba(0, 200, 83, 0.2)";
-        ctx.fillRect(x1, y1, CONFIG.TILE_W, CONFIG.TILE_H);
-        ctx.strokeStyle = "#00c853";
-        ctx.lineWidth = 3.5;
-        ctx.strokeRect(x1 + 1.5, y1 + 1.5, CONFIG.TILE_W - 3, CONFIG.TILE_H - 3);
-      }
-    }
-    if (this.shards.length > 0) {
-      for (const s of this.shards) {
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, s.life);
-        ctx.translate(s.x, s.y);
-        ctx.rotate(s.angle);
-        if (s.img) {
-          ctx.drawImage(s.img, s.sx, s.sy, s.sWidth, s.sHeight, -s.w / 2, -s.h / 2, s.w, s.h);
-        } else {
-          ctx.fillStyle = s.bg;
-          ctx.strokeStyle = s.fg;
-          ctx.lineWidth = 1;
-          ctx.fillRect(-s.w / 2, -s.h / 2, s.w, s.h);
-          ctx.strokeRect(-s.w / 2, -s.h / 2, s.w, s.h);
-        }
-        ctx.restore();
-      }
-    }
-    if (this.activeBolt) {
-      this.drawLightningPath(this.activeBolt.path, this.activeBolt.layer);
-    }
-    if (!this.unlimitedTime && (this.sandDisplay > 0 || this.sandMsgTimer > 0)) {
-      const [xStart, yStart] = this.cellToRect(1, 1, 0);
-      const [, , xe] = this.cellToRect(1, CONFIG.COLS, 0);
-      const barW = xe - xStart;
-      const barH = 10;
-      const barX = xStart;
-      const barY = Math.max(8, yStart - 22);
-
-      ctx.fillStyle = "rgba(15, 23, 30, 0.85)";
-      ctx.fillRect(barX, barY, barW, barH);
-      ctx.strokeStyle = "#ffb300";
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(barX, barY, barW, barH);
-
-      if (this.sandDisplay > 0) {
-        const fillW = (barW - 2) * (Math.min(100, this.sandDisplay) / 100);
-        const grad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
-        grad.addColorStop(0, "#ff8f00");
-        grad.addColorStop(1, "#ffee58");
-        ctx.fillStyle = grad;
-        ctx.fillRect(barX + 1, barY + 1, fillW, barH - 2);
-      }
-
-      if (this.sandMsgTimer > 0) {
-        ctx.save();
-        ctx.globalAlpha = Math.min(1, this.sandMsgTimer * 1.5);
-        ctx.fillStyle = "rgba(27, 94, 32, 0.94)";
-        ctx.strokeStyle = "#00e676";
-        ctx.lineWidth = 2;
-        const msgW = 240, msgH = 34;
-        const msgX = barX + (barW - msgW) / 2;
-        const msgY = barY + 16;
-        ctx.fillRect(msgX, msgY, msgW, msgH);
-        ctx.strokeRect(msgX, msgY, msgW, msgH);
-
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "bold 16px Arial";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("⏳ +20 СЕКУНД!", msgX + msgW / 2, msgY + msgH / 2 + 1);
-        ctx.restore();
-      }
-    }
-
-  }
-
-  // Полная перерисовка фишек (вызывается только при старте, удалении пары или перемешивании)
-  drawBoard() {
-    const ctx = this.ctx;
-    ctx.fillStyle = "#263238";
-    ctx.fillRect(0, 0, this.logicalW, this.logicalH);
-
-    const [xs, ys] = this.cellToRect(1, 1, 0);
-    const [, , xe, ye] = this.cellToRect(CONFIG.ROWS, CONFIG.COLS, 0);
-    ctx.strokeStyle = "#37474f";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(xs - 8, ys - 8, (xe - xs) + 16, (ye - ys) + 16);
-
-    const backImg = this.assets.getTile("tile_back.png");
-
-    for (let layer = 0; layer < this.board.layersCount; layer++) {
-      for (let r = 1; r <= CONFIG.ROWS; r++) {
-        for (let c = 1; c <= CONFIG.COLS; c++) {
-          const tileId = this.board.grids[layer][r][c];
-          if (tileId === null) continue;
-
-          const [tx, ty] = this.cellToRect(r, c, layer);
-          const tw = CONFIG.TILE_W, th = CONFIG.TILE_H;
-          const [fn, symbol, fgCol, bgCol] = CONFIG.TILE_TYPES[tileId];
-          const pos = [layer, r, c];
-          const isHint = this.hintPair && this._hasPos(this.hintPair, pos);
-          const isBlocked = !this.board.isTileAccessible(layer, r, c);
-          const isFaceDown = this.isFogLevel && !this._hasPos(this.revealedTiles, pos) && !isHint;
-
-          if (isFaceDown) {
-            ctx.fillStyle = isBlocked ? "#37474f" : "#1a237e";
-            ctx.strokeStyle = isBlocked ? "#546e7a" : "#5c6bc0";
-            ctx.lineWidth = 2;
-            ctx.fillRect(tx, ty, tw, th);
-            ctx.strokeRect(tx, ty, tw, th);
-            if (backImg) {
-              ctx.drawImage(backImg, tx + 2, ty + 2, tw - 4, th - 4);
-            } else {
-              ctx.fillStyle = isBlocked ? "#78909c" : "#9fa8da";
-              ctx.font = "bold 22px Arial";
-              ctx.textAlign = "center";
-              ctx.textBaseline = "middle";
-              ctx.fillText("?", tx + tw / 2, ty + th / 2);
-            }
-          } else {
-            const imgName = this.tileStyle === 1 ? fn : (this.tileStyle === 2 ? fn.replace(".png", "_1.png") : (this.tileStyle === 3 ? fn.replace(".png", "_2.png") : (this.tileStyle === 4 ? fn.replace(".png", "_3.png") : (this.tileStyle === 5 ? fn.replace(".png", "_4.png") : null))));
-            const tileImg = imgName ? this.assets.getTile(imgName) : null;
-            if (tileImg) {
-              ctx.drawImage(tileImg, tx, ty, tw, th);
-              if (isBlocked) {
-                ctx.fillStyle = "rgba(13, 19, 24, 0.45)";
-                ctx.fillRect(tx, ty, tw, th);
-              }
-            } else {
-              ctx.fillStyle = isBlocked ? "#b0bec5" : bgCol;
-              ctx.strokeStyle = isBlocked ? "#546e7a" : "#78909c";
-              ctx.lineWidth = 1.5;
-              ctx.fillRect(tx, ty, tw, th);
-              ctx.strokeRect(tx, ty, tw, th);
-
-              ctx.fillStyle = fgCol;
-              ctx.font = "28px 'Segoe UI Emoji', Arial";
-              ctx.textAlign = "center";
-              ctx.textBaseline = "middle";
-              ctx.fillText(symbol, tx + tw / 2, ty + th / 2);
-            }
-          }
-
-          if (this.board.layersCount > 1) {
-            ctx.fillStyle = layer === 1 ? "#1565c0" : "#455a64";
-            ctx.fillRect(tx + tw - 14, ty + 1, 13, 13);
-            ctx.fillStyle = "#ffffff";
-            ctx.font = "bold 9px Arial";
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillText(String(layer + 1), tx + tw - 7.5, ty + 7.5);
-          }
-        }
-      }
-    }
-
-    const bonusStr = this.sessionTimeBonus > 0 ? ` (+${this.sessionTimeBonus}с)` : "";
-    document.getElementById("info-lbl").textContent = `Ур: ${this.level}/${CONFIG.MAX_LEVELS} | Очки: ${this.score}${bonusStr}`;
-    const fogEl = document.getElementById("fog-lbl");
-    if (this.isFogLevel) {
-      fogEl.textContent = `🌫 Туман: ${this.revealedTiles.length}/${CONFIG.FOG_MAX_OPEN}`;
-      fogEl.classList.remove("hidden");
-    } else {
-      fogEl.classList.add("hidden");
-    }
-
-    this.drawOverlay();
-  }
-
   onCanvasClick(e) {
     if (this.isAnimating || this.gameOver || this.isPaused) return;
     const rect = this.canvas.getBoundingClientRect();
@@ -1466,10 +1372,7 @@ class MahjongWebApp {
 
     const hadHint = Boolean(this.hintPair);
     this.hintPair = null;
-    
-	//Звуки клика на фишку
-	this.sound.playSfx(`click_${this.tileStyle}`);
-
+    this.sound.playSfx(`click_${this.tileStyle}`);
 
     const fogChanged = this.isFogLevel ? this._revealInFog(clickedPos) : false;
 
@@ -1499,12 +1402,12 @@ class MahjongWebApp {
       else this.drawOverlay();
     }
   }
+
   drawLightningPath(path, layer) {
     const ctx = this.fxCtx;
     const pts = path.map(([r, c]) => this.cellToCenter(r, c, layer));
     if (pts.length < 2) return;
 
-    // Если эффекты отключены — рисуем простую плоскую линию
     if (!this.fxEnabled) {
       ctx.save();
       ctx.strokeStyle = layer === 0 ? "#00e676" : "#40c4ff";
@@ -1521,7 +1424,6 @@ class MahjongWebApp {
       return;
     }
 
-    // Генерируем ломаные зигзаги молнии между ключевыми точками пути
     const jagged = [pts[0]];
     for (let i = 0; i < pts.length - 1; i++) {
       const [x1, y1] = pts[i];
@@ -1561,16 +1463,11 @@ class MahjongWebApp {
       ctx.stroke();
     };
 
-    // 1. Внешний ореол (без тормозящего shadowBlur)
     drawBoltLine(glowColor, 11, 0.35);
-    // 2. Основной цвет молнии
     drawBoltLine(mainColor, 5, 1);
-    // 3. Белая сердцевина
     drawBoltLine("#ffffff", 2, 1);
     ctx.globalAlpha = 1;
 
-
-    // 3. Вспышки на концах (в центрах обеих соединяемых фишек)
     for (const [ex, ey] of [pts[0], pts[pts.length - 1]]) {
       ctx.fillStyle = mainColor;
       ctx.beginPath();
@@ -1584,7 +1481,7 @@ class MahjongWebApp {
 
     ctx.restore();
   }
-
+  
 
   animateMatch(pos1, pos2, path, fogChanged = false) {
     this.isAnimating = true;
@@ -1614,7 +1511,7 @@ class MahjongWebApp {
       this.revealedTiles = this.revealedTiles.filter(p => !this._samePos(p, pos1) && !this._samePos(p, pos2));
       this.selected = null;
       this.score += 10 * this.level;
-	  if (!this.unlimitedTime) {
+      if (!this.unlimitedTime) {
         this.sandFill = Math.min(100, this.sandFill + 14);
         if (this.sandFill >= 100) {
           this.sandFill = 0;
@@ -1645,7 +1542,6 @@ class MahjongWebApp {
           this.sandRaf = requestAnimationFrame(tickSand);
         }
       }
-
 
       this.isAnimating = false;
       this.drawBoard();
@@ -1718,9 +1614,285 @@ class MahjongWebApp {
     this.revealedTiles = [];
     this.board.shuffleRemaining();
     this.drawBoard();
+  } // <-- закрываем manualShuffle()
+	
+  drawBoard() {
+    const ctx = this.ctx;
+    ctx.clearRect(0, 0, this.logicalW, this.logicalH);
+
+    // Фон игрового поля
+    ctx.fillStyle = "#16242f";
+    ctx.fillRect(0, 0, this.logicalW, this.logicalH);
+
+    const tileBack = this.assets.get("tile_back.png");
+
+    for (let layer = 0; layer < this.board.layersCount; layer++) {
+      for (let r = 1; r <= CONFIG.ROWS; r++) {
+        for (let c = 1; c <= CONFIG.COLS; c++) {
+          const tileId = this.board.grids[layer][r][c];
+          if (tileId === null) continue;
+
+          const [x1, y1] = this.cellToRect(r, c, layer);
+          const pos = [layer, r, c];
+          const isHiddenByFog = this.isFogLevel && !this._hasPos(this.revealedTiles, pos);
+          const isAccessible = this.board.isTileAccessible(layer, r, c);
+          const isLayeredAtlas = (this.tileStyle === 2 || this.tileStyle === 5);
+
+          // Тень рисуем только для обычных стилей (для Гранита и Винтажа убираем)
+          if (!isLayeredAtlas) {
+            ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+            ctx.beginPath();
+            ctx.roundRect(x1 + 3, y1 + 4, CONFIG.TILE_W, CONFIG.TILE_H, 6);
+            ctx.fill();
+          }
+
+
+          if (isHiddenByFog) {
+            if (tileBack) {
+              ctx.drawImage(tileBack, x1, y1, CONFIG.TILE_W, CONFIG.TILE_H);
+            } else {
+              ctx.fillStyle = "#37474f";
+              ctx.beginPath();
+              ctx.roundRect(x1, y1, CONFIG.TILE_W, CONFIG.TILE_H, 6);
+              ctx.fill();
+              ctx.strokeStyle = "#546e7a";
+              ctx.lineWidth = 2;
+              ctx.stroke();
+            }
+          } else {
+            const [fn, emoji, fgCol, bgCol] = CONFIG.TILE_TYPES[tileId];
+            const suffixMap = { 1: "", 2: "_1", 3: "_2", 4: "_3", 5: "_4" };
+            let suffix = suffixMap[this.tileStyle] || "";
+
+            if (this.board.layersCount > 1) {
+              // Двухслойные уровни: низ — dirt, верх — _2
+              if (this.tileStyle === 2) {
+                if (layer === 0 && this.assets.atlas2DirtLoaded) suffix = "_1_dirt";
+                else if (layer > 0 && this.assets.atlas2TopLoaded) suffix = "_1_top";
+              } else if (this.tileStyle === 5) {
+                if (layer === 0 && this.assets.atlas5DirtLoaded) suffix = "_4_dirt";
+                else if (layer > 0 && this.assets.atlas5TopLoaded) suffix = "_4_top";
+              }
+            } else if (this.level > 11) {
+              // Однослойные уровни после 11-го: весь уровень в одном выбранном стиле
+              if (this.tileStyle === 2) {
+                if (this.singleLayerAtlasMode === "top" && this.assets.atlas2TopLoaded) suffix = "_1_top";
+                else if (this.singleLayerAtlasMode === "dirt" && this.assets.atlas2DirtLoaded) suffix = "_1_dirt";
+              } else if (this.tileStyle === 5) {
+                if (this.singleLayerAtlasMode === "top" && this.assets.atlas5TopLoaded) suffix = "_4_top";
+                else if (this.singleLayerAtlasMode === "dirt" && this.assets.atlas5DirtLoaded) suffix = "_4_dirt";
+              }
+            }
+
+            const imgName = this.tileStyle > 0 ? fn.replace(".png", `${suffix}.png`) : null;
+            const tileImg = imgName ? this.assets.getTile(imgName) : null;
+
+            if (tileImg) {
+              ctx.drawImage(tileImg, x1, y1, CONFIG.TILE_W, CONFIG.TILE_H);
+            } else {
+              ctx.fillStyle = bgCol;
+              ctx.beginPath();
+              ctx.roundRect(x1, y1, CONFIG.TILE_W, CONFIG.TILE_H, 6);
+              ctx.fill();
+
+              ctx.strokeStyle = fgCol;
+              ctx.lineWidth = 2;
+              ctx.stroke();
+
+              ctx.font = "28px sans-serif";
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillStyle = fgCol;
+              ctx.fillText(emoji, x1 + CONFIG.TILE_W / 2, y1 + CONFIG.TILE_H / 2 + 2);
+            }
+          }
+
+          // Затемнение закрытых нижних фишек (для Гранита и Винтажа не накладываем)
+          if (!isAccessible && !isLayeredAtlas) {
+            ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+            ctx.beginPath();
+            ctx.roundRect(x1, y1, CONFIG.TILE_W, CONFIG.TILE_H, 6);
+            ctx.fill();
+          }
+        }
+      }
+    }
+
+    this.drawOverlay();
   }
+
+
+  drawOverlay() {
+    const ctx = this.fxCtx;
+    ctx.clearRect(0, 0, this.logicalW, this.logicalH);
+
+    // Рамка выбранной фишки
+    if (this.selected) {
+      const [layer, r, c] = this.selected;
+      const [x1, y1] = this.cellToRect(r, c, layer);
+      ctx.strokeStyle = "#ffd740";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.roundRect(x1 - 1, y1 - 1, CONFIG.TILE_W + 2, CONFIG.TILE_H + 2, 7);
+      ctx.stroke();
+    }
+
+    // Рамки подсказки
+    if (this.hintPair) {
+      for (const [layer, r, c] of this.hintPair) {
+        const [x1, y1] = this.cellToRect(r, c, layer);
+        ctx.strokeStyle = "#29b6f6";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.roundRect(x1 - 1, y1 - 1, CONFIG.TILE_W + 2, CONFIG.TILE_H + 2, 7);
+        ctx.stroke();
+      }
+    }
+
+    // Молния соединения
+    if (this.activeBolt) {
+      this.drawLightningPath(this.activeBolt.path, this.activeBolt.layer);
+    }
+
+    // Осколки при разрушении фишек
+    for (const s of this.shards) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, s.life);
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.angle);
+      if (s.img) {
+        ctx.drawImage(s.img, s.sx, s.sy, s.sWidth, s.sHeight, -s.w / 2, -s.h / 2, s.w, s.h);
+      } else {
+        ctx.fillStyle = s.bg;
+        ctx.fillRect(-s.w / 2, -s.h / 2, s.w, s.h);
+      }
+      ctx.restore();
+    }
+  }	
+	  _initTesterPanel() {
+    this.devMode = false;
+    const panel = document.createElement("div");
+    panel.id = "dev-tester-panel";
+    panel.style.cssText = `
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 99999;
+      background: rgba(18, 26, 36, 0.95);
+      border: 2px solid #ffb300;
+      border-radius: 10px;
+      padding: 10px;
+      color: #fff;
+      font-family: sans-serif;
+      font-size: 12px;
+      width: 245px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+      display: none;
+    `;
+
+    let levelBtns = "";
+    for (let i = 1; i <= CONFIG.MAX_LEVELS; i++) {
+      const isFog = i % 5 === 0;
+      const is2L = [11, 15, 20].includes(i);
+      const bg = is2L ? "#8e24aa" : (isFog ? "#00838f" : "#37474f");
+      levelBtns += `<button data-lvl="${i}" style="padding:4px 0;background:${bg};color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;">${i}</button>`;
+    }
+
+    panel.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <b style="color:#ffd54f;">🛠 Режим тестировщика</b>
+        <button id="dev-close" style="background:none;border:none;color:#ff5252;font-weight:bold;cursor:pointer;font-size:14px;">✕</button>
+      </div>
+      <div style="margin-bottom:4px;color:#b0bec5;">Переход на уровень <span style="color:#80deea;">(туман)</span> / <span style="color:#ce93d8;">(2 слоя)</span>:</div>
+      <div id="dev-levels-grid" style="display:grid;grid-template-columns:repeat(5, 1fr);gap:4px;margin-bottom:8px;">
+        ${levelBtns}
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+        <button id="dev-win-lvl" style="padding:6px;background:#2e7d32;color:#fff;border:none;border-radius:5px;cursor:pointer;font-weight:bold;">⚡ Пройти ур.</button>
+        <button id="dev-add-time" style="padding:6px;background:#1565c0;color:#fff;border:none;border-radius:5px;cursor:pointer;font-weight:bold;">⏱ +60 сек</button>
+        <button id="dev-add-shuf" style="padding:6px;background:#ef6c00;color:#fff;border:none;border-radius:5px;cursor:pointer;font-weight:bold;">🔀 +5 меш.</button>
+        <button id="dev-toggle-fog" style="padding:6px;background:#455a64;color:#fff;border:none;border-radius:5px;cursor:pointer;font-weight:bold;">🌫 Туман вкл/выкл</button>
+      </div>
+    `;
+
+    document.body.appendChild(panel);
+
+    panel.querySelector("#dev-close").onclick = () => this.toggleDevMode(false);
+
+    panel.querySelector("#dev-levels-grid").onclick = (e) => {
+      const lvl = Number(e.target.dataset.lvl);
+      if (!lvl) return;
+      this.sound.playSfx("click");
+      document.querySelectorAll(".modal").forEach(m => {
+        if (m.id !== "pause-modal" && m.id !== "bonus-list-modal") m.remove();
+      });
+      document.getElementById("pause-modal")?.classList.add("hidden");
+      document.getElementById("bonus-list-modal")?.classList.add("hidden");
+      this._showScreen("game-screen");
+      this.startLevel(lvl);
+    };
+
+    panel.querySelector("#dev-win-lvl").onclick = () => {
+      if (this.gameOver) return;
+      for (let l = 0; l < this.board.layersCount; l++) {
+        for (let r = 1; r <= CONFIG.ROWS; r++) {
+          for (let c = 1; c <= CONFIG.COLS; c++) {
+            this.board.grids[l][r][c] = null;
+          }
+        }
+      }
+      this.drawBoard();
+      clearInterval(this.timerInterval);
+      this.sound.playSfx("level_up");
+      const bonus = this.unlimitedTime ? 0 : this.timeLeft * 2;
+      this.score += bonus;
+      if (this.level >= CONFIG.MAX_LEVELS) {
+        this.showModal("Победа!", `Вы прошли все ${CONFIG.MAX_LEVELS} уровней!\nФинальный счёт: ${this.score}`, () => this.showMainMenu());
+      } else {
+        const completedLvl = this.level, nextLvl = completedLvl + 1;
+        this.showModal(`Уровень ${completedLvl} пройден!`, `Бонус за время: +${bonus} очков\nОбщий счёт: ${this.score}`, () => {
+          const mg = (window.WEB_MINIGAMES || []).find(g => g.triggerAfterLevel === completedLvl);
+          if (mg) mg.launch(this.sound, (won, sec) => { if (won && sec > 0) this.sessionTimeBonus += sec; this.startLevel(nextLvl); });
+          else this.startLevel(nextLvl);
+        });
+      }
+    };
+
+    panel.querySelector("#dev-add-time").onclick = () => {
+      this.timeLeft += 60;
+      this.levelTotalTime = Math.max(this.levelTotalTime, this.timeLeft);
+      this._updateTimerBar();
+    };
+
+    panel.querySelector("#dev-add-shuf").onclick = () => {
+      this.shufflesLeft += 5;
+      this._updateShuffleBtn();
+    };
+
+    panel.querySelector("#dev-toggle-fog").onclick = () => {
+      this.isFogLevel = !this.isFogLevel;
+      this.drawBoard();
+    };
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Backquote" || e.key === "F2") {
+        e.preventDefault();
+        this.toggleDevMode();
+      }
+    });
+  }
+
+  toggleDevMode(forceState) {
+    this.devMode = typeof forceState === "boolean" ? forceState : !this.devMode;
+    const panel = document.getElementById("dev-tester-panel");
+    if (panel) panel.style.display = this.devMode ? "block" : "none";
+  }
+
+  
+  
 }
 
 window.addEventListener("DOMContentLoaded", () => {
   window.app = new MahjongWebApp();
 });
+

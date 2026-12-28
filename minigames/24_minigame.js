@@ -640,7 +640,6 @@ window.WEB_MINIGAMES.push({
       for (let step = 0; step < subSteps; step++) {
         for (let i = 0; i < balls.length; i++) {
           const b = balls[i];
-          // Предохранитель от NaN и сверхскоростей при плотной давке в банке
           if (!Number.isFinite(b.x) || !Number.isFinite(b.y) || !Number.isFinite(b.vx) || !Number.isFinite(b.vy)) {
             b.x = BOX_X + BOX_W / 2;
             b.y = BOX_Y + 40;
@@ -649,7 +648,8 @@ window.WEB_MINIGAMES.push({
           }
           b.vx = Math.max(-900, Math.min(900, b.vx));
           b.vy = Math.max(-900, Math.min(900, b.vy));
-		  if (gameMode === "jar") {
+
+          if (gameMode === "jar") {
             b.vy += gravity * subDt;
             b.x += b.vx * subDt;
             b.y += b.vy * subDt;
@@ -657,51 +657,62 @@ window.WEB_MINIGAMES.push({
             const dx = CORE_X - b.x;
             const dy = CORE_Y - b.y;
             const dist = Math.hypot(dx, dy) || 1;
-            const rx = -dx / dist; // Вектор от центра наружу (X)
-            const ry = -dy / dist; // Вектор от центра наружу (Y)
-            const tx = -ry;        // Вектор вращения по орбите (X)
-            const ty = rx;         // Вектор вращения по орбите (Y)
+            const rx = -dx / dist;
+            const ry = -dy / dist;
+            const tx = -ry;
+            const ty = rx;
 
-            // Чем больше фрукт (level 0..8), тем сильнее он тянется к ядру (от 220 до 950)
-            const pull = 220 + b.level * 90;
-            b.vx -= rx * pull * subDt;
-            b.vy -= ry * pull * subDt;
+                        if (b.level === 0) {
+              // 1-й уровень: не магнитится к центру, держится на внешней орбите и летает быстрее всех
+              const outerOrbitR = ORBIT_LIMIT_R - b.r - 28;
+              const radialDiff = outerOrbitR - dist;
+              b.vx += rx * radialDiff * 5.0 * subDt;
+              b.vy += ry * radialDiff * 5.0 * subDt;
+            } else {
+              // 2-й уровень магнитится слабее и держится на средней дистанции, старшие — ближе к ядру
+              const pull = b.level === 1 ? 190 : (280 + b.level * 95);
+              b.vx -= rx * pull * subDt;
+              b.vy -= ry * pull * subDt;
 
-            // Невидимый барьер для мелких фруктов (не пускает их вплотную к ядру)
-            const minOrbitDist = CORE_R + b.r + Math.max(0, (5 - b.level) * 14);
-            if (dist < minOrbitDist) {
-              b.x = CORE_X + rx * minOrbitDist;
-              b.y = CORE_Y + ry * minOrbitDist;
-              const vn = b.vx * rx + b.vy * ry;
-              if (vn < 0) {
-                b.vx -= 1.15 * vn * rx;
-                b.vy -= 1.15 * vn * ry;
+              const minOrbitDist = b.level === 1
+                ? (CORE_R + b.r + 78)
+                : (CORE_R + b.r + Math.max(0, (5 - b.level) * 14));
+
+              if (dist < minOrbitDist) {
+                b.x = CORE_X + rx * minOrbitDist;
+                b.y = CORE_Y + ry * minOrbitDist;
+                const vn = b.vx * rx + b.vy * ry;
+                if (vn < 0) {
+                  b.vx -= 1.15 * vn * rx;
+                  b.vy -= 1.15 * vn * ry;
+                }
               }
             }
-
-            // Орбитальное вращение: мелкие крутятся умеренно (85), большие — совсем медленно (8)
-            const targetOrbitSpeed = Math.max(8, 85 - b.level * 9.5);
+// ---> ВСТАВЬ ЭТИ СТРОКИ ЗДЕСЬ:
+            // Скорость по орбите: 1-й уровень быстрый (145), остальные плавно замедляются
+            const targetOrbitSpeed = b.level === 0 ? 145 : Math.max(8, 95 - b.level * 10);
             const curTangent = b.vx * tx + b.vy * ty;
             const diffTangent = targetOrbitSpeed - curTangent;
             b.vx += tx * diffTangent * 2.5 * subDt;
             b.vy += ty * diffTangent * 2.5 * subDt;
 
-            // Гасим лишние радиальные скачки, сохраняя плавный полёт по кругу
+            // Гасим лишние радиальные колебания
             const curRadial = b.vx * rx + b.vy * ry;
-            b.vx -= rx * curRadial * 0.6 * subDt;
-            b.vy -= ry * curRadial * 0.6 * subDt;
+            b.vx -= rx * curRadial * (b.level === 0 ? 1.8 : 0.6) * subDt;
+            b.vy -= ry * curRadial * (b.level === 0 ? 1.8 : 0.6) * subDt;
 
             b.x += b.vx * subDt;
             b.y += b.vy * subDt;
 
-            // Вращение вокруг своей оси
             if (allowSpin) {
               const targetSpin = Math.max(0.15, 2.2 - b.level * 0.26);
               b.vAngle += (targetSpin - b.vAngle) * 3.0 * subDt;
             } else {
               b.vAngle = 0;
             }
-          }
+          } // <-- закрывает else
+          // <--- КОНЕЦ ВСТАВКИ
+           
 
           if (allowSpin) {
             const maxSpin = gameMode === "orbit" ? Math.max(0.2, 2.4 - b.level * 0.27) : 6;
@@ -732,7 +743,31 @@ window.WEB_MINIGAMES.push({
           }
         }
 
-        // Столкновения и слияния одинаковых шаров (с защитой от зацикливания)
+        // Самые большие планеты (уровни 7, 8, 9) слегка притягивают к себе окружающие шары в Орбите
+        if (gameMode === "orbit") {
+          for (let i = 0; i < balls.length; i++) {
+            const giant = balls[i];
+            if (giant.level < 6) continue;
+            const attractRadius = giant.r + 125;
+            const strength = (giant.level - 5) * 95;
+
+            for (let j = 0; j < balls.length; j++) {
+              if (i === j) continue;
+              const other = balls[j];
+              if (other.level >= giant.level) continue;
+              const gdx = giant.x - other.x;
+              const gdy = giant.y - other.y;
+              const gdist = Math.hypot(gdx, gdy) || 1;
+              if (gdist < attractRadius) {
+                const factor = (1 - gdist / attractRadius) * strength * subDt;
+                other.vx += (gdx / gdist) * factor;
+                other.vy += (gdy / gdist) * factor;
+              }
+            }
+          }
+        }
+
+        // Столкновения и слияния одинаковых шаров
         let safetyCounter = 0;
         for (let i = 0; i < balls.length; i++) {
           if (++safetyCounter > 600) break;
@@ -746,7 +781,6 @@ window.WEB_MINIGAMES.push({
             const distSq = dx * dx + dy * dy;
 
             if (distSq < minDist * minDist) {
-              // Схлопывание двух самых больших (9-х) шаров с разлётом осколков и +5 очками
               if (a.level === b.level && a.level === BALL_TYPES.length - 1) {
                 const nx = (a.x + b.x) / 2;
                 const ny = (a.y + b.y) / 2;
@@ -757,7 +791,6 @@ window.WEB_MINIGAMES.push({
                 balls.splice(j, 1);
                 balls.splice(i, 1);
 
-                // Лёгкая взрывная волна расталкивает соседние шары
                 balls.forEach(other => {
                   const odx = other.x - nx, ody = other.y - ny;
                   const odist = Math.hypot(odx, ody) || 1;
@@ -775,8 +808,6 @@ window.WEB_MINIGAMES.push({
                 break;
               }
 
-
-			  // Слияние одинаковых уровней
               if (a.level === b.level && a.level < BALL_TYPES.length - 1) {
                 const newLvl = a.level + 1;
                 const nx = (a.x + b.x) / 2;
@@ -794,7 +825,7 @@ window.WEB_MINIGAMES.push({
                   level: newLvl,
                   r: newR,
                   bornAt: now,
-                  popTimer: 0.28 // Длительность пружинистого «расхлопывания»
+                  popTimer: 0.28
                 });
                 if (mergeWaves.length < 15) {
                   mergeWaves.push({
@@ -813,7 +844,6 @@ window.WEB_MINIGAMES.push({
                 break;
               }
 
-              // Упругое расталкивание разных шаров
               const dist = Math.sqrt(distSq) || 0.01;
               const overlap = (minDist - dist) * 0.5;
               const nx = dx / dist, ny = dy / dist;
@@ -825,7 +855,7 @@ window.WEB_MINIGAMES.push({
               const rvx = b.vx - a.vx, rvy = b.vy - a.vy;
               const velAlongNormal = rvx * nx + rvy * ny;
               if (velAlongNormal < 0) {
-				if (velAlongNormal < -110) {
+                if (velAlongNormal < -110) {
                   const hitAng = Math.atan2(ny, nx);
                   const power = Math.min(0.12, Math.abs(velAlongNormal) / 2500);
                   a.squash = Math.max(a.squash || 0, power);
@@ -838,7 +868,7 @@ window.WEB_MINIGAMES.push({
                 a.vy -= imp * ny;
                 b.vx += imp * nx;
                 b.vy += imp * ny;
-				const tangentVel = -rvx * ny + rvy * nx;
+                const tangentVel = -rvx * ny + rvy * nx;
                 if (Math.abs(tangentVel) > 15) {
                   const heavyA = 1 + a.level * 0.8;
                   const heavyB = 1 + b.level * 0.8;
@@ -1045,7 +1075,7 @@ window.WEB_MINIGAMES.push({
           if (flipSafeTimer > 0) return false;
           if (now - b.bornAt <= 1100) return false;
           if (gameMode === "jar") return (b.y - b.r < DANGER_Y);
-          return (Math.hypot(b.x - CORE_X, b.y - CORE_Y) + b.r > ORBIT_LIMIT_R);
+          return (Math.hypot(b.x - CORE_X, b.y - CORE_Y) - b.r > ORBIT_LIMIT_R);
         });
 
         if (overflowing) {
