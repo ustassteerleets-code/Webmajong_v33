@@ -1,5 +1,5 @@
 window.WEB_MINIGAMES.push({
-  title: "Запомни карты",
+  title: "Запомни фишки",
   triggerAfterLevel: 3,
   launch(sound, onDone) {
     const ROUNDS = [
@@ -7,14 +7,7 @@ window.WEB_MINIGAMES.push({
       { pairs: 5, cols: 5, previewSec: 5, maxMistakes: 3, label: "Уровень 2/3: 10 карт" },
       { pairs: 6, cols: 4, previewSec: 7, maxMistakes: 4, label: "Уровень 3/3: 12 карт" }
     ];
-    const TYPES = [
-      ["mem_1.png", "🀄", "#B71C1C", "#FFEBEE"],
-      ["mem_2.png", "💎", "#006064", "#E0F7FA"],
-      ["mem_3.png", "👑", "#4A148C", "#F3E5F5"],
-      ["mem_4.png", "🍀", "#33691E", "#DCEDC8"],
-      ["mem_5.png", "🔥", "#E65100", "#FFF3E0"],
-      ["mem_6.png", "🦋", "#00838F", "#E0F7FA"]
-    ];
+    const ATLASES = ["atlas_2.png", "atlas_3.png", "atlas_4.png", "atlas_5.png"];
     const BONUS_SEC = 10;
     let timer = null;
     let closed = false;
@@ -36,6 +29,24 @@ window.WEB_MINIGAMES.push({
     gridBox.style.padding = "10px";
     stage.appendChild(gridBox);
 
+    const showResultOverlay = (won, title, msg) => {
+      const overlay = document.createElement("div");
+      overlay.style.cssText = "position:absolute;inset:0;background:rgba(10,16,22,0.85);display:flex;align-items:center;justify-content:center;z-index:20;border-radius:6px;";
+      overlay.innerHTML = `
+        <div style="background:#1c2833;border:2px solid ${won ? "#00e676" : "#ff5252"};border-radius:12px;padding:18px 24px;text-align:center;width:300px;font-family:Arial,sans-serif;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,0.6);">
+          <h3 style="margin:0 0 8px;color:${won ? "#00e676" : "#ff5252"};font-size:18px;">${title}</h3>
+          <p style="margin:0 0 14px;color:#eceff1;font-size:14px;">${msg}</p>
+          <button id="mem-res-ok" style="padding:8px 24px;font-size:14px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;background:${won ? "#2e7d32" : "#0288d1"};color:#fff;">ОК</button>
+        </div>
+      `;
+      stage.style.position = "relative";
+      stage.appendChild(overlay);
+      overlay.querySelector("#mem-res-ok").onclick = () => {
+        sound.playSfx("click");
+        finish(won);
+      };
+    };
+
     const startRound = (rIdx) => {
       if (closed) return;
       const cfg = ROUNDS[rIdx];
@@ -45,52 +56,68 @@ window.WEB_MINIGAMES.push({
       let flipped = [];
       const matched = new Set();
 
-      const chosen = [...TYPES].sort(() => Math.random() - 0.5).slice(0, cfg.pairs);
-      const cards = chosen.concat(chosen).sort(() => Math.random() - 0.5);
+      const loadedAtlases = ATLASES.filter(name => MG_UI.getImage(name));
+      const chosenAtlas = loadedAtlases.length > 0
+        ? loadedAtlases[Math.floor(Math.random() * loadedAtlases.length)]
+        : null;
+      const hasBack = !!MG_UI.getImage("one_card.png");
+
+      const indices = Array.from({ length: 24 }, (_, i) => i)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, cfg.pairs);
+
+      const cards = indices.concat(indices).sort(() => Math.random() - 0.5);
 
       gridBox.innerHTML = "";
       gridBox.style.gridTemplateColumns = `repeat(${cfg.cols}, 74px)`;
 
-      const btns = cards.map((card, idx) => {
+      const btns = cards.map(() => {
         const btn = document.createElement("button");
         btn.style.width = "74px";
         btn.style.height = "92px";
+        btn.style.padding = "0";
         btn.style.borderRadius = "6px";
-        btn.style.border = "2px solid #5c6bc0";
-        btn.style.fontSize = "30px";
+        btn.style.border = "none";
+        btn.style.boxShadow = "none";
+        btn.style.fontSize = "26px";
         btn.style.fontWeight = "bold";
         btn.style.cursor = "pointer";
-        btn.style.backgroundSize = "contain";
         btn.style.backgroundRepeat = "no-repeat";
-        btn.style.backgroundPosition = "center";
         gridBox.appendChild(btn);
         return btn;
       });
 
       const showFace = (i, isMatch = false) => {
-        const [fn, sym, fg, bg] = cards[i];
-        const img = MG_UI.getImage(fn);
-        btns[i].style.backgroundColor = isMatch ? "#b9f6ca" : bg;
-        btns[i].style.borderColor = isMatch ? "#00c853" : "#ffb300";
-        if (img) {
-          btns[i].style.backgroundImage = `url("tiles/${fn}")`;
+        const tileIdx = cards[i];
+        if (chosenAtlas) {
+          const col = tileIdx % 6;
+          const row = Math.floor(tileIdx / 6);
+          btns[i].style.backgroundColor = "transparent";
+          btns[i].style.backgroundImage = `url("tiles/${chosenAtlas}")`;
+          btns[i].style.backgroundSize = "600% 400%";
+          btns[i].style.backgroundPosition = `${col * 20}% ${(row * 100 / 3).toFixed(2)}%`;
+          btns[i].style.outline = isMatch ? "3px solid #00e676" : "none";
           btns[i].textContent = "";
         } else {
+          btns[i].style.backgroundColor = isMatch ? "#b9f6ca" : "#eceff1";
           btns[i].style.backgroundImage = "none";
-          btns[i].style.color = fg;
-          btns[i].textContent = sym;
+          btns[i].style.color = "#263238";
+          btns[i].textContent = `#${tileIdx + 1}`;
         }
       };
 
       const hideFace = (i) => {
-        const back = MG_UI.getImage("mem_back.png");
-        btns[i].style.backgroundColor = "#1a237e";
-        btns[i].style.borderColor = "#5c6bc0";
-        if (back) {
-          btns[i].style.backgroundImage = `url("tiles/mem_back.png")`;
+        btns[i].style.outline = "none";
+        if (hasBack) {
+          btns[i].style.backgroundColor = "transparent";
+          btns[i].style.backgroundImage = `url("tiles/one_card.png")`;
+          btns[i].style.backgroundSize = "200% 100%";
+          btns[i].style.backgroundPosition = "0% 0%";
           btns[i].textContent = "";
         } else {
+          btns[i].style.backgroundColor = "#1a237e";
           btns[i].style.backgroundImage = "none";
+          btns[i].style.outline = "2px solid #5c6bc0";
           btns[i].style.color = "#9fa8da";
           btns[i].textContent = "?";
         }
@@ -105,21 +132,20 @@ window.WEB_MINIGAMES.push({
           if (flipped.length === 2) {
             locked = true;
             const [a, b] = flipped;
-            if (cards[a][0] === cards[b][0]) {
+            if (cards[a] === cards[b]) {
               timer = setTimeout(() => {
                 sound.playSfx("match");
                 matched.add(a); matched.add(b);
                 showFace(a, true); showFace(b, true);
                 flipped = []; locked = false;
                 if (matched.size === total) {
-                  sound.playSfx("level_up");
+                  sound.playSfx("level_win");
                   if (rIdx + 1 < ROUNDS.length) {
                     locked = true;
                     MG_UI.setHint("Отлично! Переходим на следующий уровень...", "#00e676");
                     timer = setTimeout(() => startRound(rIdx + 1), 900);
                   } else {
-                    alert(`Победа! Все 3 уровня пройдены! Бонус: +${BONUS_SEC} сек!`);
-                    finish(true);
+                    showResultOverlay(true, "🎉 Победа!", `Все 3 уровня пройдены! Бонус: +${BONUS_SEC} сек!`);
                   }
                 }
               }, 260);
@@ -130,8 +156,7 @@ window.WEB_MINIGAMES.push({
                 hideFace(a); hideFace(b);
                 flipped = [];
                 if (mistakes >= cfg.maxMistakes) {
-                  alert(`Попытки закончились (${mistakes}/${cfg.maxMistakes}).`);
-                  finish(false);
+                  showResultOverlay(false, "💥 Попытки закончились", `Допущено ошибок: ${mistakes}/${cfg.maxMistakes}. Бонус не начислен.`);
                 } else {
                   locked = false;
                   MG_UI.setHint(`Не совпало! Ошибок: ${mistakes}/${cfg.maxMistakes}`, "#ffab91");
@@ -161,6 +186,6 @@ window.WEB_MINIGAMES.push({
       tick();
     };
 
-    MG_UI.preload(["mem_back.png", ...TYPES.map(t => t[0])], () => startRound(0));
+    MG_UI.preload(["one_card.png", ...ATLASES], () => startRound(0));
   }
 });

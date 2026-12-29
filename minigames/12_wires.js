@@ -141,7 +141,7 @@ window.WEB_MINIGAMES.push({
               MG_UI.setStatus(`Ходов: ${moves} | Награда за сборку: +${BONUS_SEC} с`, "#ffd54f");
 
               if (isSolved()) {
-                sound.playSfx("level_up");
+                sound.playSfx("level_win");
                 render(true);
                 MG_UI.setHint(`Поздравляем! Собрано за ${moves} ходов! Награда: +${BONUS_SEC} сек!`, "#00e676");
                 timer = setTimeout(() => finish(true), 1600);

@@ -70,6 +70,7 @@ class WebSoundManager {
       click_5: "click_stile5.wav",
       error: "click_error.wav",
       level_up: "level_up.wav",
+	  level_win: "win1.wav",
       line_win: "line_win.wav",
       click_fruit: "click_fruit.wav",
       timeout: "timeout.wav",

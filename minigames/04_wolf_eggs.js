@@ -36,24 +36,27 @@ window.WEB_MINIGAMES.push({
 
     const drawCards = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const backImg = MG_UI.getImage("thimble_back.png") || MG_UI.getImage("mem_back.png");
-      const targetImg = MG_UI.getImage("thimble_target.png");
+      const cardAtlas = MG_UI.getImage("one_card.png");
       const emptyImg = MG_UI.getImage("thimble_empty.png");
+
+      // Вычисляем ширину половины атласа (если картинка загрузилась)
+      const halfW = cardAtlas ? Math.floor(cardAtlas.width / 2) : 0;
+      const fullH = cardAtlas ? cardAtlas.height : 0;
 
       cards.forEach(c => {
         const x = Math.round(c.x - CW / 2);
         const y = Math.round(c.y - CH / 2);
-        ctx.fillStyle = "#10161b";
-        ctx.fillRect(x + 4, y + 4, CW, CH);
-
+        
         if (!c.faceUp) {
-          ctx.fillStyle = "#1a237e";
-          ctx.strokeStyle = "#5c6bc0";
-          ctx.lineWidth = 2;
-          ctx.fillRect(x, y, CW, CH);
-          ctx.strokeRect(x, y, CW, CH);
-          if (backImg) ctx.drawImage(backImg, x + 2, y + 2, CW - 4, CH - 4);
-          else {
+          // Закрытая карта (левая половина атласа: x от 0 до halfW)
+          if (cardAtlas && halfW > 0) {
+            ctx.drawImage(cardAtlas, 0, 0, halfW, fullH, x, y, CW, CH);
+          } else {
+            ctx.fillStyle = "#1a237e";
+            ctx.strokeStyle = "#5c6bc0";
+            ctx.lineWidth = 2;
+            ctx.fillRect(x, y, CW, CH);
+            ctx.strokeRect(x, y, CW, CH);
             ctx.fillStyle = "#9fa8da";
             ctx.font = "bold 28px Arial";
             ctx.textAlign = "center";
@@ -61,13 +64,15 @@ window.WEB_MINIGAMES.push({
             ctx.fillText("?", c.x, c.y);
           }
         } else if (c.isTarget) {
-          ctx.fillStyle = "#fff8e1";
-          ctx.strokeStyle = "#ffb300";
-          ctx.lineWidth = 3;
-          ctx.fillRect(x, y, CW, CH);
-          ctx.strokeRect(x, y, CW, CH);
-          if (targetImg) ctx.drawImage(targetImg, x + 5, y + 5, CW - 10, CH - 10);
-          else {
+          // Открытая призовая карта (правая половина атласа: x от halfW до конца)
+          if (cardAtlas && halfW > 0) {
+            ctx.drawImage(cardAtlas, halfW, 0, halfW, fullH, x, y, CW, CH);
+          } else {
+            ctx.fillStyle = "#fff8e1";
+            ctx.strokeStyle = "#ffb300";
+            ctx.lineWidth = 3;
+            ctx.fillRect(x, y, CW, CH);
+            ctx.strokeRect(x, y, CW, CH);
             ctx.fillStyle = "#d84315";
             ctx.font = "36px 'Segoe UI Emoji', Arial";
             ctx.textAlign = "center";
@@ -75,13 +80,15 @@ window.WEB_MINIGAMES.push({
             ctx.fillText("🀄", c.x, c.y);
           }
         } else {
+          // Открытая пустая карта
           ctx.fillStyle = "#eceff1";
           ctx.strokeStyle = "#90a4ae";
           ctx.lineWidth = 2;
           ctx.fillRect(x, y, CW, CH);
           ctx.strokeRect(x, y, CW, CH);
-          if (emptyImg) ctx.drawImage(emptyImg, x + 5, y + 5, CW - 10, CH - 10);
-          else {
+          if (emptyImg) {
+            ctx.drawImage(emptyImg, x + 5, y + 5, CW - 10, CH - 10);
+          } else {
             ctx.fillStyle = "#78909c";
             ctx.font = "bold 26px Arial";
             ctx.textAlign = "center";
@@ -91,6 +98,7 @@ window.WEB_MINIGAMES.push({
         }
       });
     };
+
 
     const runSwap = (swapNum) => {
       if (closed) return;
@@ -198,6 +206,6 @@ window.WEB_MINIGAMES.push({
       }
     });
 
-    MG_UI.preload(["thimble_target.png", "thimble_empty.png", "thimble_back.png", "mem_back.png"], () => startRound(0));
+    MG_UI.preload(["one_card.png", "thimble_empty.png"], () => startRound(0));
   }
 });

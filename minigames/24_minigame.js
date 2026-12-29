@@ -42,6 +42,7 @@ window.WEB_MINIGAMES.push({
     let flipSafeTimer = 0;  // Защита от ложного проигрыша во время падения шаров после кувырка
 	let gameMode = "jar"; // "jar" (банка) | "orbit" (гравитация в центре)
     let ballSkin = "default";
+	let jarBgStyle = 1; // 1 = merge_bg.png, 2 = merge_bg2.png
 	let allowSpin = true;
 	const CORE_X = 315;
     const CORE_Y = Math.floor(CH / 2);
@@ -97,7 +98,9 @@ window.WEB_MINIGAMES.push({
       if (endOverlay) return;
       const won = bonus > 0;
       const savedName = getPlayerName();
-      const modeTitle = gameMode === "jar" ? "🫙 Банка" : "🪐 Орбита";
+      const jarImg = `<img src="tiles/jar_icon.png" style="width:16px;height:16px;vertical-align:-3px;margin-right:2px;">`;
+      const modeTitle = gameMode === "jar" ? `<img src="tiles/jar.png" style="width:15px;height:15px;vertical-align:-2px;"> Банка` : "🪐 Орбита";
+
 
       endOverlay = document.createElement("div");
       endOverlay.style.cssText = "position:absolute;inset:0;background:rgba(10,16,22,0.86);display:flex;align-items:center;justify-content:center;z-index:20;border-radius:6px;";
@@ -223,10 +226,34 @@ window.WEB_MINIGAMES.push({
     skinBtn.onclick = () => {
       if (closed) return;
       sound.playSfx("click");
-      ballSkin = (ballSkin === "default") ? "cloth" : "default";
-      skinBtn.style.background = (ballSkin === "cloth") ? "#ec407a" : "#5c6bc0";
+      if (ballSkin === "default") {
+        ballSkin = "cloth";
+        skinBtn.style.background = "#ec407a";
+        skinBtn.textContent = "👕";
+      } else if (ballSkin === "cloth") {
+        ballSkin = "eat";
+        skinBtn.style.background = "#ff8f00";
+        skinBtn.textContent = "🍔";
+      } else {
+        ballSkin = "default";
+        skinBtn.style.background = "#5c6bc0";
+        skinBtn.textContent = "👕";
+      }
     };
-    // ---> КОНЕЦ ВСТАВКИ
+
+    const bgBtn = document.createElement("button");
+    bgBtn.title = "Сменить фон банки";
+    bgBtn.style.cssText = `position:absolute;left:${BOX_X + BOX_W + 210}px;top:${BOX_Y + 210}px;width:38px;height:38px;padding:0;font-size:16px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;background:#00838f;color:#fff;box-shadow:0 3px 8px rgba(0,0,0,0.45);z-index:5;display:flex;align-items:center;justify-content:center;`;
+    bgBtn.textContent = "🖼️";
+    boardWrap.appendChild(bgBtn);
+
+    bgBtn.onclick = () => {
+      if (closed) return;
+      sound.playSfx("click");
+      jarBgStyle = (jarBgStyle === 1) ? 2 : 1;
+      bgBtn.style.background = (jarBgStyle === 2) ? "#ff7043" : "#00838f";
+    };
+
 
 
     shakeBtn.onclick = () => {
@@ -339,7 +366,7 @@ window.WEB_MINIGAMES.push({
 
     const openLeaderboardModal = async () => {
       if (endOverlay) return;
-      const modeTitle = gameMode === "jar" ? "🫙 Банка" : "🪐 Орбита";
+      const modeTitle = gameMode === "jar" ? `<img src="tiles/jar.png" style="width:15px;height:15px;vertical-align:-2px;"> Банка` : "🪐 Орбита";
       endOverlay = document.createElement("div");
       endOverlay.style.cssText = "position:absolute;inset:0;background:rgba(10,16,22,0.85);display:flex;align-items:center;justify-content:center;z-index:25;border-radius:6px;";
       endOverlay.innerHTML = `
@@ -436,7 +463,9 @@ window.WEB_MINIGAMES.push({
       if (closed) return;
       sound.playSfx("click");
       gameMode = (gameMode === "jar") ? "orbit" : "jar";
-      modeBtn.textContent = (gameMode === "jar") ? "🪐 Режим: Орбита" : "🫙 Режим: Банка";
+      modeBtn.innerHTML = (gameMode === "jar")
+  ? "🪐 Режим: Орбита"
+  : `<img src="tiles/jar.png" style="width:16px;height:16px;vertical-align:-3px;margin-right:4px;">Режим: Банка`;
       modeBtn.style.background = (gameMode === "jar") ? "#7b1fa2" : "#0288d1";
       restartGame();
     };
@@ -450,6 +479,7 @@ window.WEB_MINIGAMES.push({
     const sprites = new Array(BALL_TYPES.length).fill(null);
 	const orbitSprites = new Array(BALL_TYPES.length).fill(null);
     const clothSprites = new Array(BALL_TYPES.length).fill(null);
+	const eatSprites = new Array(BALL_TYPES.length).fill(null);
 	const buildSprite = (idx, sourceImg, sx, sy, sw, sh) => {
       const c = document.createElement("canvas");
       c.width = Math.round(sw);
@@ -463,6 +493,10 @@ window.WEB_MINIGAMES.push({
     let bgLoaded = false;
     bgImg.src = "tiles/merge_bg.png";
     bgImg.onload = () => { bgLoaded = true; };
+    const bgImg2 = new Image();
+    let bg2Loaded = false;
+    bgImg2.src = "tiles/merge_bg2.png";
+    bgImg2.onload = () => { bg2Loaded = true; };
 	const orbitBgImg = new Image();
     let orbitBgLoaded = false;
     orbitBgImg.src = "tiles/merge_orbit_bg.png";
@@ -510,7 +544,22 @@ window.WEB_MINIGAMES.push({
         clothSprites[idx] = c;
       });
     };
-    // ---> КОНЕЦ ВСТАВКИ
+    
+	// Стили шаров
+	const eatAtlasImg = new Image();
+    eatAtlasImg.src = "tiles/merge_atlas_eat.png";
+    eatAtlasImg.onload = () => {
+      const cols = 3, rows = 3;
+      const cw = eatAtlasImg.width / cols, ch = eatAtlasImg.height / rows;
+      BALL_TYPES.forEach((b, idx) => {
+        const col = idx % cols, row = Math.floor(idx / cols);
+        const c = document.createElement("canvas");
+        c.width = Math.round(cw);
+        c.height = Math.round(ch);
+        c.getContext("2d").drawImage(eatAtlasImg, col * cw, row * ch, cw, ch, 0, 0, c.width, c.height);
+        eatSprites[idx] = c;
+      });
+    };
 
     BALL_TYPES.forEach((b, idx) => {
       const custom = new Image();
@@ -544,7 +593,11 @@ window.WEB_MINIGAMES.push({
 
     const spawnBallShatter = (x, y, lvl, angle) => {
       if (shards.length > 45) return;
-      const spr = (ballSkin === "cloth" && clothSprites[lvl]) ? clothSprites[lvl] : ((gameMode === "orbit" && orbitSprites[lvl]) ? orbitSprites[lvl] : sprites[lvl]);
+        const spr = (ballSkin === "eat" && eatSprites[lvl])
+        ? eatSprites[lvl]
+        : ((ballSkin === "cloth" && clothSprites[lvl])
+          ? clothSprites[lvl]
+          : ((gameMode === "orbit" && orbitSprites[lvl]) ? orbitSprites[lvl] : sprites[lvl]));
       const info = BALL_TYPES[lvl];
       const r = info.r;
       const cols = 4, rows = 4;
@@ -688,7 +741,7 @@ window.WEB_MINIGAMES.push({
                 }
               }
             }
-// ---> ВСТАВЬ ЭТИ СТРОКИ ЗДЕСЬ:
+
             // Скорость по орбите: 1-й уровень быстрый (145), остальные плавно замедляются
             const targetOrbitSpeed = b.level === 0 ? 145 : Math.max(8, 95 - b.level * 10);
             const curTangent = b.vx * tx + b.vy * ty;
@@ -883,7 +936,11 @@ window.WEB_MINIGAMES.push({
     };
 
     const drawBall = (x, y, lvl, angle = 0, scale = 1, squash = 0, squashAng = 0) => {
-      const spr = (ballSkin === "cloth" && clothSprites[lvl]) ? clothSprites[lvl] : ((gameMode === "orbit" && orbitSprites[lvl]) ? orbitSprites[lvl] : sprites[lvl]);
+            const spr = (ballSkin === "eat" && eatSprites[lvl])
+        ? eatSprites[lvl]
+        : ((ballSkin === "cloth" && clothSprites[lvl])
+          ? clothSprites[lvl]
+          : ((gameMode === "orbit" && orbitSprites[lvl]) ? orbitSprites[lvl] : sprites[lvl]));
       const info = BALL_TYPES[lvl];
       ctx.save();
       ctx.translate(x, y);
@@ -935,13 +992,14 @@ window.WEB_MINIGAMES.push({
           ctx.fillStyle = "#0d1224";
           ctx.fillRect(0, 0, CW, CH);
         }
+            } else if (jarBgStyle === 2 && bg2Loaded) {
+        ctx.drawImage(bgImg2, 0, 0, CW, CH);
       } else if (bgLoaded) {
         ctx.drawImage(bgImg, 0, 0, CW, CH);
       } else {
         ctx.fillStyle = "#162029";
         ctx.fillRect(0, 0, CW, CH);
       }
-
       
       if (gameMode === "jar") {
         // Красная линия переполнения в банке
@@ -1083,7 +1141,7 @@ window.WEB_MINIGAMES.push({
           if (dangerTimer >= 1.5) {
             gameOver = true;
             const bonus = calcBonusSec();
-            sound.playSfx(bonus > 0 ? "level_up" : "timeout");
+            sound.playSfx(bonus > 0 ? "level_win" : "timeout");
             MG_UI.setHint(`Стакан заполнен! Итог: ${score} слияний -> награда +${bonus} сек!`, bonus > 0 ? "#00e676" : "#ff5252");
             showEndDialog(bonus);
           }
