@@ -3,7 +3,7 @@ window.WEB_MINIGAMES.push({
   triggerAfterLevel: 10,
   launch(sound, onDone) {
  const CW = 860, CH = 530;
- const DPR = 2.5;
+ const DPR = 2.0;
  const BOX_W = 310, BOX_H = 455;
  const BOX_X = Math.floor((CW - BOX_W) / 2);
  const BOX_Y = 58;
@@ -90,8 +90,7 @@ window.WEB_MINIGAMES.push({
 	  hourglassCharges = 0;
       nextHourglassScore = 150;
       flipVisual = 0;
-      flipSafeTimer = 0;
-      if (typeof updateHourglassBtn === "function") updateHourglassBtn();
+      try { if (updateHourglassBtn) updateHourglassBtn(); } catch (e) {}
     };
 
     const showEndDialog = async (bonus) => {
@@ -592,7 +591,7 @@ window.WEB_MINIGAMES.push({
     };
 
     const spawnBallShatter = (x, y, lvl, angle) => {
-      if (shards.length > 45) return;
+      if (shards.length > 30) return;
         const spr = (ballSkin === "eat" && eatSprites[lvl])
         ? eatSprites[lvl]
         : ((ballSkin === "cloth" && clothSprites[lvl])
@@ -686,7 +685,7 @@ window.WEB_MINIGAMES.push({
 
     
     const stepPhysics = (dt, now) => {
-      const subSteps = 4;
+      const subSteps = 2;
       const subDt = dt / subSteps;
       const gravity = 820;
 
@@ -880,7 +879,7 @@ window.WEB_MINIGAMES.push({
                   bornAt: now,
                   popTimer: 0.28
                 });
-                if (mergeWaves.length < 15) {
+                if (mergeWaves.length < 10) {
                   mergeWaves.push({
                     x: nx,
                     y: ny,
