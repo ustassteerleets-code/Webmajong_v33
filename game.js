@@ -195,6 +195,8 @@ class AssetLoader {
     this.atlas2TopLoading = false;
     this.atlas2DirtLoaded = false;
     this.atlas2DirtLoading = false;
+	this.atlas2AltLoaded = false;
+    this.atlas2AltLoading = false;
     this.atlas3Loaded = false;
     this.atlas3Loading = false;
     this.atlas4Loaded = false;
@@ -205,6 +207,8 @@ class AssetLoader {
     this.atlas5TopLoading = false;
     this.atlas5DirtLoaded = false;
     this.atlas5DirtLoading = false;
+	this.atlas5AltLoaded = false;
+    this.atlas5AltLoading = false;
 
   }
 
@@ -265,6 +269,7 @@ class AssetLoader {
     loadOne("atlas_2.png", "_1", "atlas2Loaded", "atlas2Loading");
     loadOne("atlas_2_2.png", "_1_top", "atlas2TopLoaded", "atlas2TopLoading");
     loadOne("atlas_2_dirt.png", "_1_dirt", "atlas2DirtLoaded", "atlas2DirtLoading");
+	loadOne("atlas_type2.png", "_1_alt", "atlas2AltLoaded", "atlas2AltLoading");
 
     if (pending === 0 && onReady) onReady();
   }
@@ -359,6 +364,7 @@ class AssetLoader {
     loadOne("atlas_5.png", "_4", "atlas5Loaded", "atlas5Loading");
     loadOne("atlas_5_2.png", "_4_top", "atlas5TopLoaded", "atlas5TopLoading");
     loadOne("atlas_5_dirt.png", "_4_dirt", "atlas5DirtLoaded", "atlas5DirtLoading");
+	loadOne("atlas_5_alt.png", "_4_alt", "atlas5AltLoaded", "atlas5AltLoading");
 
     if (pending === 0 && onReady) onReady();
   }
@@ -1196,11 +1202,14 @@ class MahjongWebApp {
     this.levelTotalTime = Math.max(1, params.timeSec);
     this.board.generate(params.layers, params.numTypes, params.singleMoveOnly);
     this.shufflesLeft = CONFIG.MAX_MANUAL_SHUFFLES; 
-    // После 11 уровня на однослойных полях случайно выбираем ОДИН стиль атласа на весь уровень:
+        // После 11 уровня на однослойных полях случайно выбираем ОДИН стиль атласа на весь уровень:
     // "normal" (обычный), "top" (_2) или "dirt" (_dirt)
+    // На уровнях 1–10 для стиля "Гранит" (2) — случайно normal или alt (atlas_type2.png)
     if (params.layers === 1 && level > 11) {
       const modes = ["normal", "top", "dirt"];
       this.singleLayerAtlasMode = modes[Math.floor(Math.random() * modes.length)];
+    } else if (level <= 10) {
+      this.singleLayerAtlasMode = Math.random() < 0.5 ? "normal" : "alt";
     } else {
       this.singleLayerAtlasMode = "normal";
     }
@@ -1319,10 +1328,13 @@ class MahjongWebApp {
     if (this.board.layersCount > 1) {
       if (this.tileStyle === 2) suffix = layer === 0 && this.assets.atlas2DirtLoaded ? "_1_dirt" : (layer > 0 && this.assets.atlas2TopLoaded ? "_1_top" : "_1");
       else if (this.tileStyle === 5) suffix = layer === 0 && this.assets.atlas5DirtLoaded ? "_4_dirt" : (layer > 0 && this.assets.atlas5TopLoaded ? "_4_top" : "_4");
-    } else if (this.level > 11) {
+        } else if (this.level > 11) {
       if (this.tileStyle === 2) suffix = this.singleLayerAtlasMode === "top" ? "_1_top" : (this.singleLayerAtlasMode === "dirt" ? "_1_dirt" : "_1");
       else if (this.tileStyle === 5) suffix = this.singleLayerAtlasMode === "top" ? "_4_top" : (this.singleLayerAtlasMode === "dirt" ? "_4_dirt" : "_4");
+    } else if (this.tileStyle === 2 && this.singleLayerAtlasMode === "alt" && this.assets.atlas2AltLoaded) {
+      suffix = "_1_alt";
     }
+
     const imgName = this.tileStyle > 0 ? fn.replace(".png", `${suffix}.png`) : null;
     const tileImg = imgName ? this.assets.getTile(imgName) : null;
 
@@ -1514,14 +1526,20 @@ class MahjongWebApp {
         } else if (this.level > 11) {
           if (this.singleLayerAtlasMode === "top" && this.assets.atlas5TopLoaded) suffix = "_4_top";
           else if (this.singleLayerAtlasMode === "dirt" && this.assets.atlas5DirtLoaded) suffix = "_4_dirt";
+        } else if (this.level <= 10 && this.singleLayerAtlasMode === "alt" && this.assets.atlas5AltLoaded) {
+          suffix = "_4_alt";
         }
       } else {
+
         if (this.board.layersCount > 1) {
           suffix = layer === 0 && this.assets.atlas2DirtLoaded ? "_1_dirt" : (layer > 0 && this.assets.atlas2TopLoaded ? "_1_top" : "_1");
-        } else if (this.level > 11) {
-          if (this.singleLayerAtlasMode === "top" && this.assets.atlas2TopLoaded) suffix = "_1_top";
-          else if (this.singleLayerAtlasMode === "dirt" && this.assets.atlas2DirtLoaded) suffix = "_1_dirt";
-        }
+            } else if (this.level > 11) {
+      if (this.tileStyle === 2) suffix = this.singleLayerAtlasMode === "top" ? "_1_top" : (this.singleLayerAtlasMode === "dirt" ? "_1_dirt" : "_1");
+      else if (this.tileStyle === 5) suffix = this.singleLayerAtlasMode === "top" ? "_4_top" : (this.singleLayerAtlasMode === "dirt" ? "_4_dirt" : "_4");
+    } else if (this.tileStyle === 2 && this.singleLayerAtlasMode === "alt" && this.assets.atlas2AltLoaded) {
+      suffix = "_1_alt";
+    }
+
       }
 
       const tileImg = this.assets.getTile(fn.replace(".png", `${suffix}.png`));
@@ -2029,7 +2047,7 @@ class MahjongWebApp {
                 if (layer === 0 && this.assets.atlas5DirtLoaded) suffix = "_4_dirt";
                 else if (layer > 0 && this.assets.atlas5TopLoaded) suffix = "_4_top";
               }
-            } else if (this.level > 11) {
+                        } else if (this.level > 11) {
               // Однослойные уровни после 11-го: весь уровень в одном выбранном стиле
               if (this.tileStyle === 2) {
                 if (this.singleLayerAtlasMode === "top" && this.assets.atlas2TopLoaded) suffix = "_1_top";
@@ -2038,7 +2056,12 @@ class MahjongWebApp {
                 if (this.singleLayerAtlasMode === "top" && this.assets.atlas5TopLoaded) suffix = "_4_top";
                 else if (this.singleLayerAtlasMode === "dirt" && this.assets.atlas5DirtLoaded) suffix = "_4_dirt";
               }
+            } else if (this.level <= 10 && this.singleLayerAtlasMode === "alt") {
+              if (this.tileStyle === 2 && this.assets.atlas2AltLoaded) suffix = "_1_alt";
+              else if (this.tileStyle === 5 && this.assets.atlas5AltLoaded) suffix = "_4_alt";
             }
+
+
 
             const imgName = this.tileStyle > 0 ? fn.replace(".png", `${suffix}.png`) : null;
             const tileImg = imgName ? this.assets.getTile(imgName) : null;
