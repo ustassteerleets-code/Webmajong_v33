@@ -823,7 +823,7 @@ class MahjongWebApp {
     document.getElementById("btn-toggle-tiles").onclick = () => {
       this.sound.playSfx("click");
       this.tileStyle = (this.tileStyle + 1) % 6;
-      const names = ["Стандартные", "Мультик", "Гранит", "Сталь", "Первобытный", "Винтаж"];
+      const names = ["Стандартные", "Мультик", "Гранит", "Малахит", "Первобытный", "Винтаж"];
       document.getElementById("btn-toggle-tiles").textContent = "🀄 Фишки: " + names[this.tileStyle];
       this.sound.setStyle(this.tileStyle);
       this._updateMenuBg();
@@ -1725,6 +1725,93 @@ class MahjongWebApp {
   drawLightningPath(path, layer) {
     const ctx = this.fxCtx;
     const pts = path.map(([r, c]) => this.cellToCenter(r, c, layer));
+	    // Случайный из 4 эффектов для стиля "Малахит" (3)
+    if (this.tileStyle === 3 && pts.length >= 2) {
+      const mode = (this.activeBolt && this.activeBolt.malachiteType) || 0;
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      const strokePts = (col, w, dy = 0) => {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = w;
+        ctx.beginPath();
+        pts.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py + dy) : ctx.lineTo(px, py + dy)));
+        ctx.stroke();
+      };
+
+      if (mode === 0) {
+        // 1. Золотая филигрань с изумрудной сердцевиной (Клуазоне)
+        strokePts("rgba(0, 40, 25, 0.55)", 11, 2);
+        strokePts("#00695c", 8);
+        strokePts("#00e676", 4);
+        strokePts("#ffd54f", 1.8);
+        pts.forEach(([px, py], i) => {
+          const r = (i === 0 || i === pts.length - 1) ? 8 : 5.5;
+          ctx.fillStyle = "#ffd54f";
+          ctx.beginPath(); ctx.arc(px, py, r + 2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#00897b";
+          ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#b9f6ca";
+          ctx.beginPath(); ctx.arc(px - r * 0.3, py - r * 0.3, r * 0.32, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (mode === 1) {
+        // 2. Восточная ало-золотая шёлковая лента с медальонами
+        strokePts("rgba(40, 10, 10, 0.5)", 11, 2);
+        strokePts("#ffd54f", 9);
+        strokePts("#c62828", 5.5);
+        strokePts("#ff8a80", 1.5, -0.5);
+        [pts[0], pts[pts.length - 1]].forEach(([px, py]) => {
+          ctx.fillStyle = "#ffd54f";
+          ctx.beginPath(); ctx.arc(px, py, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#b71c1c";
+          ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#ffd54f";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(px - 3, py - 3, 6, 6);
+        });
+      } else if (mode === 2) {
+        // 3. Нефритовый поток ци с золотыми искрами
+        strokePts("rgba(0, 230, 118, 0.32)", 13);
+        strokePts("#1de9b6", 5);
+        strokePts("#e0f2f1", 2);
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [x1, y1] = pts[i], [x2, y2] = pts[i + 1];
+          for (let s = 0; s < 5; s++) {
+            const t = Math.random();
+            const sx = x1 + (x2 - x1) * t + (Math.random() - 0.5) * 20;
+            const sy = y1 + (y2 - y1) * t + (Math.random() - 0.5) * 20;
+            ctx.fillStyle = Math.random() < 0.6 ? "#ffd54f" : "#69f0ae";
+            ctx.beginPath(); ctx.arc(sx, sy, 1.5 + Math.random() * 2, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      } else {
+        // 4. Золотой луч с лепестками сакуры и пыльцой
+        strokePts("rgba(255, 183, 77, 0.35)", 10);
+        strokePts("#ffca28", 4);
+        strokePts("#fff8e1", 1.5);
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [x1, y1] = pts[i], [x2, y2] = pts[i + 1];
+          for (let s = 0; s < 4; s++) {
+            const t = Math.random();
+            const px = x1 + (x2 - x1) * t + (Math.random() - 0.5) * 24;
+            const py = y1 + (y2 - y1) * t + (Math.random() - 0.5) * 24;
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(Math.random() * Math.PI * 2);
+            ctx.fillStyle = Math.random() < 0.75 ? "#f48fb1" : "#ffd54f";
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 4.5, 2.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+      }
+
+      ctx.restore();
+      return;
+    }
+
     if (this.tileStyle === 5 && pts.length >= 2) {
       ctx.save();
       ctx.lineCap = "round";
@@ -1840,7 +1927,7 @@ class MahjongWebApp {
 
     animateMatch(pos1, pos2, path, fogChanged = false) {
     this.isAnimating = true;
-    this.activeBolt = { path, layer: pos1[0] };
+    this.activeBolt = { path, layer: pos1[0], malachiteType: Math.floor(Math.random() * 4) };
 
     const t1 = this.board.grids[pos1[0]][pos1[1]][pos1[2]];
     const t2 = this.board.grids[pos2[0]][pos2[1]][pos2[2]];
@@ -2006,7 +2093,7 @@ class MahjongWebApp {
           const pos = [layer, r, c];
           const isHiddenByFog = this.isFogLevel && !this._hasPos(this.revealedTiles, pos);
           const isAccessible = this.board.isTileAccessible(layer, r, c);
-          const isLayeredAtlas = (this.tileStyle === 2 || this.tileStyle === 5);
+          const isLayeredAtlas = (this.tileStyle === 2 || this.tileStyle === 3 || this.tileStyle === 5);
           const isSelected = this._samePos(this.selected, pos);
           const drawX = isSelected ? x1 + 2 : x1;
           const drawY = isSelected ? y1 + 3 : y1;
