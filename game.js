@@ -2008,14 +2008,15 @@ class MahjongWebApp {
         this.score += bonus;
 
         if (this.level >= CONFIG.MAX_LEVELS) {
-          this.showModal("Победа!", `Вы прошли все ${CONFIG.MAX_LEVELS} уровней!\nФинальный счёт: ${this.score}`, () => this.showMainMenu());
-        } else {
-          const completedLvl = this.level, nextLvl = completedLvl + 1;
-          this.showModal(`Уровень ${completedLvl} пройден!`, `Бонус за время: +${bonus} очков\nОбщий счёт: ${this.score}`, () => {
-            const mg = (window.WEB_MINIGAMES || []).find(g => g.triggerAfterLevel === completedLvl);
-            if (mg) mg.launch(this.sound, (won, sec) => { if (won && sec > 0) this.sessionTimeBonus += sec; this.startLevel(nextLvl); });
-            else this.startLevel(nextLvl);
-          });
+          this.showEndGameWithLeaderboard(
+            "Победа!",
+            `Вы прошли все ${CONFIG.MAX_LEVELS} уровней!\nФинальный счёт: ${this.score}`,
+            this.level,
+            () => {
+              this.sessionTimeBonus = 0;
+              this.showMainMenu();
+            }
+          );
         }
         return;
       }
@@ -2388,16 +2389,17 @@ class MahjongWebApp {
       this.sound.playSfx("level_up");
       const bonus = this.unlimitedTime ? 0 : this.timeLeft * 2;
       this.score += bonus;
-      if (this.level >= CONFIG.MAX_LEVELS) {
-        this.showModal("Победа!", `Вы прошли все ${CONFIG.MAX_LEVELS} уровней!\nФинальный счёт: ${this.score}`, () => this.showMainMenu());
-      } else {
-        const completedLvl = this.level, nextLvl = completedLvl + 1;
-        this.showModal(`Уровень ${completedLvl} пройден!`, `Бонус за время: +${bonus} очков\nОбщий счёт: ${this.score}`, () => {
-          const mg = (window.WEB_MINIGAMES || []).find(g => g.triggerAfterLevel === completedLvl);
-          if (mg) mg.launch(this.sound, (won, sec) => { if (won && sec > 0) this.sessionTimeBonus += sec; this.startLevel(nextLvl); });
-          else this.startLevel(nextLvl);
-        });
-      }
+              if (this.level >= CONFIG.MAX_LEVELS) {
+          this.showEndGameWithLeaderboard(
+            "Победа!",
+            `Вы прошли все ${CONFIG.MAX_LEVELS} уровней!\nФинальный счёт: ${this.score}`,
+            this.level,
+            () => {
+              this.sessionTimeBonus = 0;
+              this.showMainMenu();
+            }
+          );
+        }
     };
 
     panel.querySelector("#dev-add-time").onclick = () => {
