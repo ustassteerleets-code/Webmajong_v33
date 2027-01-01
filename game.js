@@ -1016,16 +1016,18 @@ class MahjongWebApp {
       return false;
     }
   }
-  _renderMahjongLbRows(list) {
+    _renderMahjongLbRows(list) {
     if (!list || list.length === 0) {
       return `<div style="color:#90a4ae;padding:10px 0;font-size:14px;">Пока нет рекордов. Будьте первым!</div>`;
     }
     const myUid = this._getPlayerId();
     return list.map((item, idx) => {
-      const medal = idx === 0 ? "🥇" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : `${idx + 1}.`));
+      const medal = idx < 3
+        ? `<span class="lb-medal lb-medal-${idx + 1}"></span>`
+        : `<b>${idx + 1}.</b>`;
       const isMe = item.uid === myUid;
-      return `<div style="display:flex;justify-content:space-between;padding:5px 8px;margin:3px 0;border-radius:5px;background:${isMe ? "rgba(0,230,118,0.16)" : "rgba(255,255,255,0.05)"};color:${isMe ? "#00e676" : "#eceff1"};font-size:13px;">
-        <span><b>${medal}</b> ${item.name} <small style="color:#80deea;">(ур.${item.level || 1})</small></span>
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;margin:3px 0;border-radius:5px;background:${isMe ? "rgba(0,230,118,0.16)" : "rgba(255,255,255,0.05)"};color:${isMe ? "#00e676" : "#eceff1"};font-size:13px;">
+        <span>${medal} ${item.name} <small style="color:#80deea;">(ур.${item.level || 1})</small></span>
         <span><b>${item.score}</b> <small style="color:#90a4ae;">(${item.date || ""})</small></span>
       </div>`;
     }).join("");

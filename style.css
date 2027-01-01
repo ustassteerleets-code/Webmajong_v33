@@ -347,3 +347,94 @@ html, body {
   max-width: 600px;
   width: 92%;
 }
+.lb-medal {
+  display: inline-block;
+  width: 20px;
+  height: 22px;
+  vertical-align: middle;
+  margin-right: 4px;
+  background-image: url("tiles/medals.png");
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+}
+.lb-medal-1 { background-position: 0% 0; }
+.lb-medal-2 { background-position: 50% 0; }
+.lb-medal-3 { background-position: 100% 0; }
+/* Пьедестал-банки для "Фруктовой банки" */
+.jar-podium {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 680 / 412;
+  background: url("tiles/jar_podium.png") center / 100% 100% no-repeat;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+}
+
+.jar-label {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  overflow: hidden;
+  padding: 0 3px;
+  box-sizing: border-box;
+}
+
+.jar-label-name {
+  font-weight: bold;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.jar-label-score {
+  font-weight: bold;
+}
+
+/* 1 место — большая золотая табличка (в две строки) */
+.jar-pos-1 {
+  flex-direction: column;
+  left: 32.5%;
+  top: 43.5%;
+  width: 31.0%;
+  height: 20.5%;
+  color: #3e2723;
+  line-height: 1.15;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.jar-pos-1 .jar-label-name { font-size: 14px; max-width: 100%; }
+.jar-pos-1 .jar-label-score { font-size: 13px; margin-top: 2px; }
+
+/* 2 место — правая голубая табличка (в одну строку) */
+.jar-pos-2 {
+  flex-direction: row;
+  gap: 3px;
+  left: 69.5%;
+  top: 40.5%;
+  width: 27.5%;
+  height: 14.5%;
+  color: #102a43;
+}
+.jar-pos-2 .jar-label-name { font-size: 11px; max-width: 68%; }
+.jar-pos-2 .jar-label-score { font-size: 10px; opacity: 0.85; }
+
+/* 3 место — левая оранжевая табличка (в одну строку, чуть ниже) */
+.jar-pos-3 {
+  flex-direction: row;
+  gap: 2px;
+  left: 3.5%;
+  top: 61.5%;
+  width: 21.5%;
+  height: 13.5%;
+  color: #3e2723;
+}
+.jar-pos-3 .jar-label-name { font-size: 10px; max-width: 65%; }
+.jar-pos-3 .jar-label-score { font-size: 9px; opacity: 0.85; }
+
+.jar-label.is-me {
+  color: #004d40;
+  text-shadow: 0 0 6px #69f0ae;
+}

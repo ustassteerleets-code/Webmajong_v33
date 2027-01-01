@@ -353,25 +353,45 @@ window.WEB_MINIGAMES.push({
         return `<div style="color:#90a4ae;padding:12px 0;font-size:14px;">Пока нет рекордов. Будьте первым!</div>`;
       }
       const myUid = getPlayerId();
-      return list.map((item, idx) => {
-        const medal = idx === 0 ? "🥇" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : `${idx + 1}.`));
+
+      const podiumHtml = `<div class="jar-podium">` + [0, 1, 2].map(idx => {
+        const item = list[idx];
+        const place = idx + 1;
+        if (!item) {
+          return `<div class="jar-label jar-pos-${place}" style="opacity:0.45;">
+            <span class="jar-label-name">—</span>
+          </div>`;
+        }
+        const isMe = item.uid === myUid ? "is-me" : "";
+        return `<div class="jar-label jar-pos-${place} ${isMe}" title="${item.name} — ${item.score}">
+          <span class="jar-label-name">${item.name}</span>
+          <span class="jar-label-score">${item.score}</span>
+        </div>`;
+      }).join("") + `</div>`;
+
+      const restHtml = list.slice(3).map((item, i) => {
+        const place = i + 4;
         const isMe = item.uid === myUid;
-        return `<div style="display:flex;justify-content:space-between;padding:5px 8px;margin:3px 0;border-radius:5px;background:${isMe ? "rgba(0,230,118,0.16)" : "rgba(255,255,255,0.05)"};color:${isMe ? "#00e676" : "#eceff1"};font-size:14px;">
-          <span><b>${medal}</b> ${item.name}</span>
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;margin:3px 0;border-radius:5px;background:${isMe ? "rgba(0,230,118,0.16)" : "rgba(255,255,255,0.05)"};color:${isMe ? "#00e676" : "#eceff1"};font-size:13px;">
+          <span><b>${place}.</b> ${item.name}</span>
           <span><b>${item.score}</b> <small style="color:#90a4ae;">(${item.date || ""})</small></span>
         </div>`;
       }).join("");
+
+      return podiumHtml + restHtml;
     };
+
+
 
     const openLeaderboardModal = async () => {
       if (endOverlay) return;
       const modeTitle = gameMode === "jar" ? `<img src="tiles/jar.png" style="width:15px;height:15px;vertical-align:-2px;"> Банка` : "🪐 Орбита";
       endOverlay = document.createElement("div");
       endOverlay.style.cssText = "position:absolute;inset:0;background:rgba(10,16,22,0.85);display:flex;align-items:center;justify-content:center;z-index:25;border-radius:6px;";
-      endOverlay.innerHTML = `
-        <div style="background:#1c2833;border:2px solid #ffd54f;border-radius:12px;padding:18px 24px;text-align:center;width:350px;font-family:Arial,sans-serif;color:#fff;">
+          endOverlay.innerHTML = `
+        <div style="background:#1c2833;border:2px solid #ffd54f;border-radius:12px;padding:16px 20px;text-align:center;width:430px;font-family:Arial,sans-serif;color:#fff;">
           <h3 style="margin:0 0 10px;color:#ffd54f;">🏆 Топ-10 игроков (${modeTitle})</h3>
-          <div id="lb-rows" style="max-height:250px;overflow-y:auto;margin-bottom:14px;">Загрузка рекордов...</div>
+          <div id="lb-rows" style="max-height:310px;overflow-y:auto;margin-bottom:12px;">Загрузка рекордов...</div>
           <button id="lb-close" style="padding:8px 24px;font-size:14px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;background:#0288d1;color:#fff;">Закрыть</button>
         </div>
       `;
