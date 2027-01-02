@@ -2025,20 +2025,27 @@ class MahjongWebApp {
           const bonusText = this.unlimitedTime ? "" : `\nБонус за время: +${bonus} очков`;
           const bonusGame = (window.WEB_MINIGAMES || []).find(g => g.triggerAfterLevel === this.level);
 
-          this.showModal(
+                  this.showModal(
             `Уровень ${this.level} пройден!`,
             `Текущий счёт: ${this.score}${bonusText}`,
             () => {
-              if (bonusGame) {
-                bonusGame.launch(this.sound, (won, bonusSec) => {
-                  if (won && bonusSec > 0) this.sessionTimeBonus += bonusSec;
+              if (bonusGame && typeof bonusGame.launch === "function") {
+                try {
+                  bonusGame.launch(this.sound, (won, bonusSec) => {
+                    if (won && bonusSec > 0) this.sessionTimeBonus += bonusSec;
+                    this.startLevel(nextLvl);
+                  });
+                } catch (err) {
+                  console.error("Ошибка запуска мини-игры:", err);
+                  document.getElementById("minigame-modal")?.classList.add("hidden");
                   this.startLevel(nextLvl);
-                });
+                }
               } else {
                 this.startLevel(nextLvl);
               }
             }
           );
+
         }
         return;
       }
