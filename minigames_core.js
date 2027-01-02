@@ -65,15 +65,36 @@ const MG_UI = {
     }
   },
 
-  open(title, onCloseCallback) {
+   open(title, onCloseCallback) {
     this.close(false);
     this._dismissedRotate = false;
-    document.getElementById("mg-title").textContent = title;
-    document.getElementById("mg-status").textContent = "";
-    document.getElementById("mg-hint").textContent = "";
+
+    const modal = document.getElementById("minigame-modal");
     const stage = document.getElementById("mg-stage");
-    stage.innerHTML = "";
-    document.getElementById("minigame-modal").classList.remove("hidden");
+    const titleEl = document.getElementById("mg-title");
+    if (titleEl) titleEl.textContent = title;
+
+    // Если в index.html нет #mg-status или #mg-hint, создаём их автоматически над игровым полем
+    let statusEl = document.getElementById("mg-status");
+    if (!statusEl && stage && stage.parentElement) {
+      statusEl = document.createElement("div");
+      statusEl.id = "mg-status";
+      statusEl.style.cssText = "font-weight:bold;font-size:15px;color:#ffd54f;margin:4px 0 2px;text-align:center;";
+      stage.parentElement.insertBefore(statusEl, stage);
+    }
+    if (statusEl) statusEl.textContent = "";
+
+    let hintEl = document.getElementById("mg-hint");
+    if (!hintEl && stage && stage.parentElement) {
+      hintEl = document.createElement("div");
+      hintEl.id = "mg-hint";
+      hintEl.style.cssText = "font-size:13px;color:#80deea;margin-bottom:6px;text-align:center;";
+      stage.parentElement.insertBefore(hintEl, stage);
+    }
+    if (hintEl) hintEl.textContent = "";
+
+    if (stage) stage.innerHTML = "";
+    if (modal) modal.classList.remove("hidden");
 
     const onResize = () => {
       this._checkOrientation();
@@ -85,24 +106,29 @@ const MG_UI = {
     setTimeout(onResize, 50);
 
     const closeBtn = document.getElementById("btn-close-mg");
-    closeBtn.onclick = () => {
-      if (onCloseCallback) onCloseCallback();
-      else this.close(true);
-    };
+    if (closeBtn) {
+      closeBtn.onclick = () => {
+        if (onCloseCallback) onCloseCallback();
+        else this.close(true);
+      };
+    }
     return stage;
   },
 
   setStatus(text, color = "#ffd54f") {
     const el = document.getElementById("mg-status");
+    if (!el) return;
     el.textContent = text;
     el.style.color = color;
   },
 
   setHint(text, color = "#80deea") {
     const el = document.getElementById("mg-hint");
+    if (!el) return;
     el.textContent = text;
     el.style.color = color;
   },
+
 
   onCleanup(fn) {
     this._cleanupFn = fn;
