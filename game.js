@@ -2008,6 +2008,7 @@ class MahjongWebApp {
         this.sound.playSfx("level_up");
         const bonus = this.unlimitedTime ? 0 : this.timeLeft * 2;
         this.score += bonus;
+        this._updateHud();
 
         if (this.level >= CONFIG.MAX_LEVELS) {
           this.showEndGameWithLeaderboard(
@@ -2019,9 +2020,29 @@ class MahjongWebApp {
               this.showMainMenu();
             }
           );
+        } else {
+          const nextLvl = this.level + 1;
+          const bonusText = this.unlimitedTime ? "" : `\nБонус за время: +${bonus} очков`;
+          const bonusGame = (window.WEB_MINIGAMES || []).find(g => g.triggerAfterLevel === this.level);
+
+          this.showModal(
+            `Уровень ${this.level} пройден!`,
+            `Текущий счёт: ${this.score}${bonusText}`,
+            () => {
+              if (bonusGame) {
+                bonusGame.launch(this.sound, (won, bonusSec) => {
+                  if (won && bonusSec > 0) this.sessionTimeBonus += bonusSec;
+                  this.startLevel(nextLvl);
+                });
+              } else {
+                this.startLevel(nextLvl);
+              }
+            }
+          );
         }
         return;
       }
+
 
       if (!this.board.findAnyMove()) {
         this.showModal("Нет ходов", "Доступных ходов больше нет — перемешиваем!", () => {
@@ -2377,7 +2398,7 @@ class MahjongWebApp {
       this.startLevel(lvl);
     };
 
-    panel.querySelector("#dev-win-lvl").onclick = () => {
+        panel.querySelector("#dev-win-lvl").onclick = () => {
       if (this.gameOver) return;
       for (let l = 0; l < this.board.layersCount; l++) {
         for (let r = 1; r <= CONFIG.ROWS; r++) {
@@ -2391,18 +2412,23 @@ class MahjongWebApp {
       this.sound.playSfx("level_up");
       const bonus = this.unlimitedTime ? 0 : this.timeLeft * 2;
       this.score += bonus;
-              if (this.level >= CONFIG.MAX_LEVELS) {
-          this.showEndGameWithLeaderboard(
-            "Победа!",
-            `Вы прошли все ${CONFIG.MAX_LEVELS} уровней!\nФинальный счёт: ${this.score}`,
-            this.level,
-            () => {
-              this.sessionTimeBonus = 0;
-              this.showMainMenu();
-            }
-          );
-        }
+      this._updateHud();
+
+      if (this.level >= CONFIG.MAX_LEVELS) {
+        this.showEndGameWithLeaderboard(
+          "Победа!",
+          `Вы прошли все ${CONFIG.MAX_LEVELS} уровней!\nФинальный счёт: ${this.score}`,
+          this.level,
+          () => {
+            this.sessionTimeBonus = 0;
+            this.showMainMenu();
+          }
+        );
+      } else {
+        this.startLevel(this.level + 1);
+      }
     };
+
 
     panel.querySelector("#dev-add-time").onclick = () => {
       this.timeLeft += 60;
